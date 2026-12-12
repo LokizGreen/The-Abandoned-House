@@ -151,7 +151,7 @@ body.menu #hud{display:none}
 
 <div id="hud">
   <div id="top">
-    <div id="level">LEVEL 001 / THE ABANDONED HOUSE · v0.03</div>
+    <div id="level">LEVEL 001 / THE ABANDONED HOUSE · v1.0.5</div>
     <div id="objective"></div>
     <div id="checklist"></div>
     <div id="optional" class="opt"></div>
@@ -292,10 +292,10 @@ body.menu #hud{display:none}
 
 <div id="victory" hidden>
   <div class="panel">
-    <div class="eyebrow">LEVEL 001 COMPLETE</div>
-    <h1>YOU MADE IT.</h1>
-    <p>Celestial–Angel has let you pass.<br>49 more levels remain.</p>
-    <div class="small">NEXT: LEVEL 002</div>
+    <div class="eyebrow" id="victoryEyebrow">LEVEL 001 COMPLETE</div>
+    <h1 id="victoryTitle">YOU MADE IT.</h1>
+    <p id="victoryText">Celestial–Angel has let you pass.<br>49 more levels remain.</p>
+    <button class="mainbtn" id="nextBtn" hidden>START LEVEL 002</button>
     <button class="mainbtn" id="victoryBtn">PLAY AGAIN</button>
   </div>
 </div>
@@ -4061,6 +4061,8 @@ const G = {
   activeScene: null,
   monsterOn: false,
   monsterWait: 0,
+  level: 1,
+  l2: null,
   sens: 1,
   invert: false,
   lastPrompt: '',
@@ -4085,8 +4087,8 @@ const G = {
   chapter: 1,
   journal: [],
 };
-const PLAYABLE = ['explore', 'generator', 'chase', 'cellar'];          // player can walk
-const INTERACT_PHASES = ['explore', 'generator', 'chase', 'cellar', 'hidden'];
+const PLAYABLE = ['explore', 'generator', 'chase', 'cellar', 'l2'];      // player can walk
+const INTERACT_PHASES = ['explore', 'generator', 'chase', 'cellar', 'hidden', 'l2'];
 
 /* =========================================================
    RENDERER / SCENE / CAMERA / LIGHT
@@ -5187,7 +5189,7 @@ function makeMonster() {
    HALLWAY CUTSCENE, CHASE, SLOW-MO BUBBLE
    ========================================================= */
 const wait_ = wait;   // alias for readability in the cutscene below
-const chaseIt = interact(0, -28, 'Slam through the door (E)', [], () => startBubble());
+const chaseIt = interact(0, -28, 'Slam through the door (E)', [], () => { if (G.phase === 'chase') bubbleSuccess(); });
 
 async function hallwayCutscene() {
   G.phase = 'cutscene';
@@ -5761,7 +5763,7 @@ $('termClose').onclick = closeTerminal;
    ========================================================= */
 function updateChapterLabel() {
   const names = { 1: 'THE HOUSE', 2: 'THE WING', 3: 'THE CELLAR' };
-  $('level').textContent = `LEVEL 001 · CHAPTER ${G.chapter}: ${names[G.chapter]} · v0.11`;
+  $('level').textContent = `LEVEL 001 · CHAPTER ${G.chapter}: ${names[G.chapter]} · v1.0.5`;
 }
 function goToCellar() {
   G.phase = 'transition';
@@ -5829,7 +5831,62 @@ for (const sx of [-1, 1]) {
   cPart(new THREE.CapsuleGeometry(0.075, 0.6, 6, 10), sx * 0.38, 1.45, 0, 0, sx * 0.25);  // arms
   cPart(new THREE.CapsuleGeometry(0.11, 0.7, 6, 10), sx * 0.13, 0.55, 0);                // legs
 }
+
+// galaxies in the white space: spiral arms of deep indigo and gold, turning slowly
+const galaxies = [];
+function makeGalaxy(R) {
+  const N = 2600;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  const palette = [new THREE.Color(0x2a1f6b), new THREE.Color(0x5b2a86), new THREE.Color(0x1c3c7a), new THREE.Color(0xb8862a)];
+  for (let i = 0; i < N; i++) {
+    const arm = i % 2;
+    const r = Math.pow(Math.random(), 0.7) * R;
+    const ang = arm * Math.PI + r * 0.9 + (Math.random() - 0.5) * 0.6;
+    const spread = (Math.random() - 0.5) * R * 0.12 * (1 - (r / R) * 0.5);
+    pos[i * 3] = Math.cos(ang) * r + spread * 0.2;
+    pos[i * 3 + 1] = (Math.random() - 0.5) * R * 0.05 * (1 - r / R);
+    pos[i * 3 + 2] = Math.sin(ang) * r;
+    const c = palette[Math.random() < 0.15 ? 3 : Math.floor(Math.random() * 3)];
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({
+    size: R * 0.012, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false,
+  }));
+}
+[
+  { x: -18, y: 8, z: -40, R: 9, tilt: 0.5 },
+  { x: 20, y: 12, z: -55, R: 12, tilt: -0.4 },
+  { x: -4, y: -2, z: -70, R: 14, tilt: 0.25 },
+  { x: 14, y: -6, z: -35, R: 6, tilt: 0.9 },
+  { x: -28, y: -3, z: -60, R: 8, tilt: -0.7 },
+].forEach((sp) => {
+  const gx = makeGalaxy(sp.R);
+  gx.position.set(sp.x, sp.y, sp.z);
+  gx.rotation.x = sp.tilt;
+  whiteScene.add(gx);
+  galaxies.push(gx);
+});
+// faint stars all around the white space
+{
+  const n = 1400;
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), r = 60 + Math.random() * 25;
+    p[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    p[i * 3 + 1] = r * Math.cos(ph);
+    p[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  whiteScene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x2b2550, size: 0.25, transparent: true, opacity: 0.8 })));
+}
+
 function animateCelestial(dt) {
+  galaxies.forEach((g, i) => { g.rotation.y += dt * (0.05 + i * 0.012); });
   celestial.position.y = 0.3 + Math.sin(G.time * 0.9) * 0.03;
   celestial.rotation.y = Math.sin(G.time * 0.5) * 0.15;
 }
@@ -5844,6 +5901,7 @@ const ENDING_LINES = [
 function endingWhite() {
   G.activeScene = whiteScene;
   G.flags.finished = true;
+  $('flash').classList.remove('on');   // the overlay would hide the white space and the galaxies
   G.px = 0; G.pz = 0; G.yaw = 0; G.pitch = 0;
   G.phase = 'white';
   renderer.toneMapping = THREE.NoToneMapping;   // keep the white truly white
@@ -5872,6 +5930,7 @@ async function speakEnding() {
 
 function showVictory() {
   G.phase = 'victory';
+  $('nextBtn').hidden = false;
   $('victory').hidden = false;
 }
 
@@ -5912,8 +5971,9 @@ function caught(msg) {
   $('caught').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock();
 }
-$('retryBtn').onclick = () => location.reload();          // the menu's CONTINUE returns to the last checkpoint
-$('victoryBtn').onclick = () => { clearSave(); location.reload(); };
+$('retryBtn').onclick = () => { if (G.level === 2) { $('caught').hidden = true; startLevel2(); } else location.reload(); };   // level 1 returns to the menu's CONTINUE
+$('victoryBtn').onclick = () => { if (G.level === 2) startLevel2(); else { clearSave(); location.reload(); } };
+$('nextBtn').onclick = () => startLevel2();
 
 /* =========================================================
    HUD
@@ -5936,6 +5996,7 @@ function setObjective(text) {
   $('objective').textContent = text;
 }
 function updateHud() {
+  if (G.level === 2) { updateL2Hud(); return; }
   $('keys').textContent = `${G.keys}/3`;
   $('notesCount').textContent = `${G.notesRead}/3`;
   $('fuses').textContent = `${G.installed}/3`;
@@ -5993,6 +6054,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (G.phase === 'keypad') { handleKeypadKey(e); return; }
   if (e.code === 'KeyJ' && !e.repeat && PLAYABLE.includes(G.phase)) { openJournal(); return; }
+  if (e.code === 'KeyF' && !e.repeat && G.phase === 'l2') { toggleFlashL2(); return; }
   if (e.code === 'KeyE' && !e.repeat) { doInteract(); return; }
   if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat) { doCrouch(); return; }
   if (e.code === 'KeyC' && !e.repeat) { doSlide(); return; }
@@ -6203,6 +6265,7 @@ function updateMenu(dt) {
   camera.position.set(Math.cos(a) * 40, 22 + Math.sin(t * 0.35) * 0.7, -11 + Math.sin(a) * 40);
   camera.lookAt(0, 0, -11);
   menuMonster.rotation.y = Math.sin(t * 0.7) * 0.5;
+  updateHand(dt);   // the hands are visible in the menu too
   dust.rotation.y = t * 0.02;
   if (Math.random() < 0.004) menuFlash = 1;
   menuFlash = Math.max(0, menuFlash - dt * 3);
@@ -6269,6 +6332,7 @@ function update(dt) {
   if (G.phase === 'intro') G.yaw += dt * 0.05;   // slow look around during the opening
   if (G.slam) updateSlam(dt);
   updateStance();
+  updateLevel2(dt);
   updatePlayer(dt);
   updateMonster(dt);
 
@@ -6311,6 +6375,7 @@ function update(dt) {
 
   G.eyeY += ((G.top - 0.15) - G.eyeY) * Math.min(1, dt * 12);
   updateHand(dt);
+  updateBody();
   // camera, with shake
   G.shake = Math.max(0, G.shake - dt * 1.6);
   const sh = G.shake * 0.12;
@@ -6609,67 +6674,102 @@ function finishSlam() {
 }
 
 /* =========================================================
-   FIRST-PERSON HAND: a modelled hand holding the flashlight, with
-   idle, walking and sprinting animation, a crouch drop, and a reach
-   when you interact
+   HANDS, FIRST PERSON: a right hand holding the flashlight and a free left
+   hand. Each has a forearm and sleeve, a thumb and four fingers in three
+   joints each. Idle, walking, sprinting, crouching and reaching are all
+   animated, and the hands also show in the menu and the intro.
    ========================================================= */
-const handRoot = new THREE.Group();
+const handRoot = new THREE.Group();     // right hand (holds the flashlight)
+const handRootL = new THREE.Group();    // left hand
 camera.add(handRoot);
-const handSkin = new THREE.MeshStandardMaterial({ color: 0xc39c7e, roughness: 0.55, metalness: 0 });
-const handSleeve = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 });
-const handLens = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
-const handMetal = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.4, metalness: 0.6 });
-const HAND_BASE = new THREE.Vector3(0.27, -0.27, -0.42);
+camera.add(handRootL);
+const HAND_R = new THREE.Vector3(0.27, -0.27, -0.42);
+const HAND_L = new THREE.Vector3(-0.27, -0.29, -0.42);
+const hSkin = new THREE.MeshStandardMaterial({ color: 0xc69c7e, roughness: 0.5, metalness: 0 });
+const hSkinBack = new THREE.MeshStandardMaterial({ color: 0xb08a6c, roughness: 0.6, metalness: 0 });
+const hNail = new THREE.MeshStandardMaterial({ color: 0xd9b49c, roughness: 0.25, metalness: 0 });
+const hSleeve = new THREE.MeshStandardMaterial({ color: 0x1f2228, roughness: 0.9, metalness: 0 });
+const hMetal = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.4, metalness: 0.6 });
+const hLens = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
 
-function hmesh(geo, mat, parent, x, y, z) {
+function hpart(geo, mat, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.scale.set(sx, sy, sz);
+  m.castShadow = false;
   parent.add(m);
   return m;
 }
-// a finger is three bending segments; negative curl bends it down around the flashlight
-function makeFinger(parent, x, y, z) {
-  const root = new THREE.Group();
-  root.position.set(x, y, z);
-  parent.add(root);
-  const seg = [0.045, 0.035, 0.03];
+// one finger or thumb: a chain of three bending segments
+function hfinger(parent, x, y, z, lens, ry) {
+  const base = new THREE.Group();
+  base.position.set(x, y, z);
+  base.rotation.y = ry || 0;
+  parent.add(base);
   const joints = [];
-  let cur = root;
-  for (let i = 0; i < 3; i++) {
+  let cur = base;
+  lens.forEach((len, i) => {
     const pivot = new THREE.Group();
-    pivot.position.set(0, 0, i === 0 ? 0 : -seg[i - 1]);
+    pivot.position.set(0, 0, i === 0 ? 0 : -lens[i - 1]);
     cur.add(pivot);
-    const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, seg[i], 4, 8), handSkin);
-    cap.rotation.x = Math.PI / 2;
-    cap.position.z = -seg[i] / 2;
-    pivot.add(cap);
+    const r = 0.0105 - i * 0.0013;
+    hpart(new THREE.CapsuleGeometry(r, len, 4, 8), hSkin, pivot, 0, 0, -len / 2, Math.PI / 2);
+    if (i === 2) hpart(new THREE.SphereGeometry(0.0055, 8, 6), hNail, pivot, 0, r * 0.7, -len * 0.55, 0, 0, 0, 1.1, 0.4, 1.4);
     joints.push(pivot);
     cur = pivot;
-  }
-  return { joints };
+  });
+  hpart(new THREE.SphereGeometry(0.0105, 10, 8), hSkin, base, 0, 0, 0);   // knuckle
+  return { joints, base };
+}
+// builds one whole hand; side = +1 for the right hand, -1 for the left
+function buildHand(root, side) {
+  const palm = new THREE.Group();
+  root.add(palm);
+  hpart(new THREE.SphereGeometry(1, 20, 14), hSkin, palm, 0, 0, -0.005, 0, 0, 0, 0.042, 0.016, 0.058);
+  hpart(new THREE.SphereGeometry(1, 16, 10), hSkinBack, palm, 0, 0.006, 0.012, 0, 0, 0, 0.04, 0.01, 0.045);
+  hpart(new THREE.CylinderGeometry(0.02, 0.026, 0.07, 12), hSkin, palm, 0, 0, 0.055, Math.PI / 2);   // wrist
+  hpart(new THREE.CylinderGeometry(0.052, 0.06, 0.38, 14), hSleeve, palm, 0, -0.01, 0.23, Math.PI / 2); // sleeve
+  const fingerDefs = [
+    { x: -0.027, lens: [0.036, 0.024, 0.02] },   // index (nearest the thumb)
+    { x: -0.009, lens: [0.04, 0.026, 0.021] },   // middle
+    { x: 0.009, lens: [0.037, 0.024, 0.019] },   // ring
+    { x: 0.027, lens: [0.03, 0.02, 0.017] },     // pinky
+  ];
+  const fingers = fingerDefs.map((d) => hfinger(palm, d.x * side, -0.004, -0.045, d.lens, 0));
+  const thumb = hfinger(palm, -side * 0.044, -0.002, -0.012, [0.03, 0.026], side * 0.45);
+  return { palm, fingers, thumb };
+}
+const handR = buildHand(handRoot, 1);
+const handL = buildHand(handRootL, -1);
+handRoot.rotation.set(0.35, -0.15, 0.1);
+handRootL.rotation.set(0.3, 0.15, -0.1);
+
+// finger angles: open (relaxed) and gripping (curled around something)
+const OPEN_CURL = [-0.12, -0.18, -0.12];
+const GRIP_CURL = [-0.95, -1.2, -0.9];
+const THUMB_OPEN = [-0.1, -0.1];
+const THUMB_GRIP = [-0.5, -0.6];
+function applyGrip(hand, g, thumbOpen, thumbGrip, wiggle) {
+  hand.fingers.forEach((f, fi) => {
+    f.joints.forEach((j, ji) => {
+      const k = g * (1 + fi * 0.04);
+      j.rotation.x = OPEN_CURL[ji] + (GRIP_CURL[ji] - OPEN_CURL[ji]) * k + wiggle * (0.02 + fi * 0.01);
+    });
+  });
+  hand.thumb.joints.forEach((j, ji) => {
+    j.rotation.x = THUMB_OPEN[ji] + (THUMB_GRIP[ji] - THUMB_OPEN[ji]) * g;
+  });
 }
 
-const palm = new THREE.Group();
-handRoot.add(palm);
-const palmMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), handSkin);
-palmMesh.scale.set(0.075, 0.03, 0.095);
-palmMesh.position.set(0, 0, -0.02);
-palm.add(palmMesh);
-const fingers = [];
-[-0.05, -0.017, 0.016, 0.045].forEach((x) => fingers.push(makeFinger(palm, x, -0.004, -0.07)));
-fingers.push(makeFinger(palm, -0.072, -0.01, -0.03));   // thumb, on the other side
-
-// the flashlight in the fist
-hmesh(new THREE.CylinderGeometry(0.022, 0.026, 0.22, 14), handMetal, palm, 0, -0.01, -0.12).rotation.x = Math.PI / 2;
-hmesh(new THREE.CircleGeometry(0.022, 14), handLens, palm, 0, -0.01, -0.235).rotation.y = Math.PI;
-// the sleeve, mostly out of view
-hmesh(new THREE.CylinderGeometry(0.07, 0.08, 0.4, 14), handSleeve, palm, 0, -0.02, 0.2).rotation.x = Math.PI / 2;
-hmesh(new THREE.SphereGeometry(0.05, 12, 10), handSkin, palm, 0, -0.01, 0.02);
-
-const hand = { phase: 0, lastMoved: 0, walkW: 0, sprintW: 0, reachT: 0, crouchY: 0 };
-function handReach() { hand.reachT = 0.4; }
+const hand = {
+  phase: 0, lastMoved: 0, walkW: 0, sprintW: 0, reachT: 0, crouchY: 0, pinch: 0,
+};
+function handReach() { hand.reachT = 0.45; }
 function updateHand(dt) {
-  handRoot.visible = !['menu', 'intro', 'white', 'slam', 'caught', 'victory', 'keypad', 'terminal'].includes(G.phase);
+  const hidden = ['white', 'slam', 'caught', 'victory'].includes(G.phase);
+  handRoot.visible = !hidden;
+  handRootL.visible = !hidden;
   // speed from the distance walked this frame
   const d = G.moved - hand.lastMoved;
   hand.lastMoved = G.moved;
@@ -6679,21 +6779,327 @@ function updateHand(dt) {
   hand.walkW += ((moving && !sprinting ? 1 : 0) - hand.walkW) * Math.min(1, dt * 8);
   hand.sprintW += ((sprinting ? 1 : 0) - hand.sprintW) * Math.min(1, dt * 8);
   hand.phase += dt * (sprinting ? 12 : moving ? 7.5 : 2.0);
+  const ph = hand.phase;
   const idle = Math.max(0, 1 - Math.max(hand.walkW, hand.sprintW));
-  // crouching lowers the hand
+  const moveAmt = Math.max(hand.walkW, hand.sprintW);
   hand.crouchY += ((G.top < 1.4 ? -0.07 : 0) - hand.crouchY) * Math.min(1, dt * 10);
-  // interacting reaches forward
   hand.reachT = Math.max(0, hand.reachT - dt);
-  const reach = hand.reachT > 0 ? Math.sin((hand.reachT / 0.4) * Math.PI) : 0;
+  const reach = hand.reachT > 0 ? Math.sin((hand.reachT / 0.45) * Math.PI) : 0;
+  hand.pinch += ((reach > 0 ? 1 : 0) - hand.pinch) * Math.min(1, dt * 14);
 
-  const bob = Math.sin(hand.phase) * (0.010 * hand.walkW + 0.028 * hand.sprintW) + Math.sin(G.time * 1.6) * 0.003 * idle;
-  const sway = Math.cos(hand.phase * 0.5) * (0.006 * hand.walkW + 0.02 * hand.sprintW);
-  const roll = Math.sin(hand.phase) * (0.02 * hand.walkW + 0.06 * hand.sprintW);
-  handRoot.position.set(HAND_BASE.x + sway, HAND_BASE.y + bob + hand.crouchY, HAND_BASE.z - reach * 0.15);
-  handRoot.rotation.set(0.02 * hand.walkW + 0.16 * hand.sprintW - reach * 0.4, 0, roll);
-  // fingers hold tight when walking, loosen a little when sprinting
-  const grip = -1.5 + 0.5 * hand.sprintW;
-  for (const f of fingers) f.joints.forEach((j, i) => { j.rotation.x = grip * (i === 0 ? 1 : 0.8); });
+  // breathing shared by both hands
+  const breath = Math.sin(G.time * 1.5) * 0.003 * idle;
+
+  // right hand: holds the flashlight steady, with a bob that grows as you move
+  const rBob = Math.sin(ph) * (0.008 * hand.walkW + 0.02 * hand.sprintW);
+  const rSway = Math.cos(ph * 0.5) * (0.004 * hand.walkW + 0.012 * hand.sprintW);
+  handRoot.position.set(HAND_R.x + rSway, HAND_R.y + rBob + breath + hand.crouchY, HAND_R.z);
+  handRoot.rotation.set(0.35 + 0.22 * hand.sprintW + 0.05 * hand.walkW, -0.15, 0.1 + Math.sin(ph) * (0.015 * hand.walkW + 0.05 * hand.sprintW));
+  applyGrip(handR, 0.95 - 0.3 * hand.sprintW, THUMB_OPEN, THUMB_GRIP, Math.sin(G.time * 0.9) * 0.2 * idle);
+
+  // left hand: swings opposite to the right while moving; reaches and pinches to interact
+  const swing = Math.sin(ph) * (0.024 * hand.walkW + 0.05 * hand.sprintW);
+  const lift = Math.abs(Math.sin(ph)) * (0.006 * hand.walkW + 0.02 * hand.sprintW);
+  const reachX = -0.12 * reach, reachY = 0.06 * reach, reachZ = -0.12 * reach;
+  handRootL.position.set(
+    HAND_L.x + reachX + Math.sin(G.time * 0.7) * 0.004 * idle,
+    HAND_L.y + reachY + lift + breath + hand.crouchY,
+    HAND_L.z + swing * 0.6 + reachZ
+  );
+  handRootL.rotation.set(0.3 + 0.2 * hand.sprintW - 0.35 * reach + swing * 0.8, 0.15 + 0.2 * reach, -0.1 - swing * 0.6);
+  // free fingers relax while idle; while reaching, index and thumb close (a pinch)
+  const lg = 0.08 + 0.1 * moveAmt + 0.1 * Math.sin(G.time * 0.8) * idle;
+  applyGrip(handL, lg, THUMB_OPEN, THUMB_GRIP, 0);
+  if (hand.pinch > 0.01) {
+    handL.fingers[0].joints.forEach((j, ji) => { j.rotation.x += (GRIP_CURL[ji] - j.rotation.x) * hand.pinch * 0.8; });
+    handL.thumb.joints.forEach((j, ji) => { j.rotation.x += (-0.9 - j.rotation.x) * hand.pinch * 0.8; });
+  }
+}
+
+/* =========================================================
+   LEVEL 002: THE DARK CONSERVATORY
+   A hall with a potting shed and a store room. The flashlight runs on
+   batteries (F turns it on and off). The Watcher only moves while you
+   are looking away from it.
+   ========================================================= */
+let watcher = null;
+let l2Gate = null;
+const L2_BATTERY_TOTAL = 3;
+
+function buildLevel2() {
+  const floorTex = makeTex(drawTile);
+  floorTex.repeat.set(12, 17);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(24, 34), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5 }));
+  fl.rotation.x = -Math.PI / 2;
+  fl.position.set(0, 0, -13);
+  fl.receiveShadow = true;
+  scene.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(24, 34), ceilMatA);
+  ce.rotation.x = Math.PI / 2;
+  ce.position.set(0, CFG.wallHeight, -13);
+  scene.add(ce);
+
+  // the hall: x -4..4, z 0..-30
+  wallRun(true, 0, -4, 4, [], wallB);
+  wallRun(false, -4, -30, 0, [[-14, -10]], wallB);     // shed doorway
+  wallRun(false, 4, -30, 0, [[-26, -22]], wallB);      // store doorway
+  wallRun(true, -30, -4, 4, [[-2, 2]], wallB);         // the gate at the end
+  l2Gate = wallRun(true, -30, -2, 2, [], M.woodDoor, true)[0];
+  // potting shed: x -12..-4, z -8..-16
+  wallRun(true, -8, -12, -4, [], wallB);
+  wallRun(true, -16, -12, -4, [], wallB);
+  wallRun(false, -12, -16, -8, [], wallB);
+  // store room: x 4..12, z -20..-28
+  wallRun(true, -20, 4, 12, [], wallB);
+  wallRun(true, -28, 4, 12, [], wallB);
+  wallRun(false, 12, -28, -20, [], wallB);
+
+  // the conservatory: plants and benches
+  for (const [x, z] of [[-3, -3], [3, -7], [-3, -19], [2.9, -17.5], [-10, -9.5], [8, -26]]) place(plant(), x, z, 0.6, 0.6, 0);
+  place(table(1.6, 0.8, 0.9, M.woodMid), -8, -12, 1.6, 0.8, 0);     // potting bench (the key is on it)
+  place(crate(1.0), 10, -26, 1.0, 1.0, 0);
+  place(crate(0.8), 6, -22.5, 0.8, 0.8, 0);
+  rug(0, -15, 3, 6);
+
+  // lights: dim and greenish, flickering like the rest of the house
+  for (const [x, z] of [[0, -6], [0, -20], [-8, -12], [8, -24]]) {
+    const L = new THREE.PointLight(0xc8ffd8, 1.6, 9, 1.4);
+    L.position.set(x, 2.6, z);
+    L.userData.base = 1.6;
+    scene.add(L);
+    lamps.push(L);
+  }
+
+  // the Watcher starts at the far end of the hall
+  watcher = { mesh: makeStalker(), x: -1, z: -26 };
+  watcher.mesh.position.set(watcher.x, 0, watcher.z);
+  scene.add(watcher.mesh);
+
+  // the things to find
+  [[-2, -5], [2, -19], [8, -22]].forEach(([x, z], i) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.1), new THREE.MeshStandardMaterial({ color: 0x35d86b, emissive: 0x0f5a24, roughness: 0.4 }));
+    m.position.set(x, 0.12, z);
+    scene.add(m);
+    const it = interact(x, z, `Take the battery ${i + 1}`, ['l2'], null, m);
+    it.onUse = () => {
+      retire(it);
+      G.l2.batteries++;
+      G.l2.battery = Math.min(100, G.l2.battery + 50);
+      say(`Battery found (${G.l2.batteries}/${L2_BATTERY_TOTAL}). The flashlight is brighter.`, 2600);
+      updateL2Hud();
+    };
+  });
+  const keyM = keyMesh();
+  keyM.position.set(-8, 0.95, -12);
+  scene.add(keyM);
+  const keyIt = interact(-8, -12, 'Take the greenhouse key', ['l2'], null, keyM);
+  keyIt.onUse = () => {
+    retire(keyIt);
+    G.l2.hasKey = true;
+    say('The greenhouse key. The gate at the end of the hall needs it.', 3200);
+    updateL2Hud();
+  };
+  const seedM = noteMesh();
+  seedM.position.set(9, 0.01, -23.5);
+  scene.add(seedM);
+  interact(9, -23.5, 'Read the seed packet', ['l2'], () =>
+    openPaper('SEED PACKET', 'Night-blooming jasmine. Water it only while the lights are on. The Watcher does not like the smell.'), seedM);
+  interact(0, -28.5, 'Open the gate', ['l2'], () => {
+    if (!G.l2.hasKey) { say('Locked. The gate needs the greenhouse key.', 3000); return; }
+    G.phase = 'transition';
+    removeWall(l2Gate);
+    winLevel2();
+  }, null);
+
+  flatten(world);
+}
+
+function toggleFlashL2() {
+  if (!G.l2.flashOn && G.l2.battery <= 0) { say('The flashlight is dead. Find a battery.', 2600); return; }
+  G.l2.flashOn = !G.l2.flashOn;
+  flashlight.visible = G.l2.flashOn;
+  updateL2Hud();
+}
+
+function updateL2Hud() {
+  if (G.level !== 2 || !G.l2) return;
+  $('level').textContent = 'LEVEL 002 · THE DARK CONSERVATORY · v1.0.5';
+  $('inventory').innerHTML =
+    `<div>BATTERY <span>${Math.round(G.l2.battery)}%</span> ${G.l2.flashOn ? '· ON' : '· OFF'}</div>` +
+    `<div>BATTERIES FOUND <span>${G.l2.batteries}/${L2_BATTERY_TOTAL}</span></div>` +
+    `<div>GREENHOUSE KEY <span>${G.l2.hasKey ? 'YES' : 'NO'}</span></div>`;
+  $('checklist').innerHTML =
+    `<div class="chHead">LEVEL 002: THE DARK CONSERVATORY</div>` +
+    `<div class="${G.l2.batteries >= L2_BATTERY_TOTAL ? 'done' : ''}">${G.l2.batteries >= L2_BATTERY_TOTAL ? '[x]' : '[ ]'} Find the batteries (${G.l2.batteries}/${L2_BATTERY_TOTAL})</div>` +
+    `<div class="${G.l2.hasKey ? 'done' : ''}">${G.l2.hasKey ? '[x]' : '[ ]'} Take the key from the potting bench</div>` +
+    `<div>[ ] Open the gate at the end of the hall</div>`;
+  $('optional').textContent = 'F flashlight on/off · press F to save battery';
+}
+
+function updateWatcher(dt) {
+  if (!watcher || G.phase !== 'l2') return;
+  const toX = watcher.x - G.px, toZ = watcher.z - G.pz;
+  const dist = Math.hypot(toX, toZ);
+  // looking at it? (the camera's forward direction points near the Watcher)
+  const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw);
+  const watched = dist > 0.01 && (fx * toX + fz * toZ) / dist > 0.6;
+  if (!watched && dist > 1.0) {
+    const step = Math.min(dist, 2.4 * dt);
+    watcher.x += (-toX / dist) * step;
+    watcher.z += (-toZ / dist) * step;
+  }
+  watcher.mesh.position.set(watcher.x, 0, watcher.z);
+  if (dist > 0.01) watcher.mesh.rotation.y = Math.atan2(toX, toZ);
+  if (dist < 1.2) caught('The Watcher reached you. Keep your eyes on it: it only moves while you look away.');
+}
+function updateLevel2(dt) {
+  if (G.level !== 2 || G.phase !== 'l2') return;
+  if (G.l2.flashOn) {
+    G.l2.battery = Math.max(0, G.l2.battery - dt * 2.2);
+    if (G.l2.battery <= 0) { G.l2.flashOn = false; flashlight.visible = false; say('The flashlight died. Find a battery.', 3000); }
+  }
+  updateWatcher(dt);
+  G.l2.hudT = (G.l2.hudT || 0) + dt;
+  if (G.l2.hudT > 0.25) { G.l2.hudT = 0; updateL2Hud(); }
+}
+
+function startLevel2() {
+  G.level = 2;
+  G.phase = 'transition';
+  G.monsterOn = false;
+  $('victory').hidden = true;
+  $('caught').hidden = true;
+  $('paperWrap').hidden = true;
+  $('blackout').classList.add('on');
+  requestLock();
+  setTimeout(() => {
+    // clear level 1 out of the scene (the camera and the hand stay)
+    for (const c of scene.children.slice()) if (c !== camera) scene.remove(c);
+    world.clear();
+    scene.add(world);
+    walls.length = 0;
+    interactables.length = 0;
+    lamps.length = 0;
+    monster = null;
+    stalker = null;
+    slamAnim = null;
+    G.slam = false;
+    G.l2 = { battery: 100, flashOn: true, batteries: 0, hasKey: false, hudT: 0 };
+    // come back from the white ending: the level's own scene, colours, subtitles and HUD
+    G.activeScene = scene;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.classList.remove('ending', 'closet', 'bubble');
+    $('flash').classList.remove('on');
+    $('talk').hidden = true;
+    $('talk').classList.remove('dark');
+    scene.fog.density = 0.05;
+    buildLevel2();
+    G.px = 0; G.pz = -1; G.yaw = 0; G.pitch = 0;
+    G.phase = 'l2';
+    flashlight.visible = true;
+    setObjective('Find the batteries and the greenhouse key. Keep the Watcher in view.');
+    say('Keep the Watcher in view: it only moves while you look away. F turns your flashlight on and off.', 5000);
+    updateL2Hud();
+    setTimeout(() => $('blackout').classList.remove('on'), 700);
+  }, 1200);
+}
+
+function winLevel2() {
+  G.phase = 'victory';
+  $('victory').hidden = true;
+  setTimeout(() => {
+    $('victory').hidden = false;
+    $('victoryEyebrow').textContent = 'LEVEL 002 COMPLETE';
+    $('victoryTitle').textContent = 'THE GATE OPENS.';
+    $('victoryText').innerHTML = 'The greenhouse lets you out into the cold.<br>48 more levels remain.';
+    $('nextBtn').hidden = true;
+    $('victoryBtn').textContent = 'PLAY LEVEL 002 AGAIN';
+    if (document.pointerLockElement) document.exitPointerLock();
+  }, 900);
+}
+
+/* =========================================================
+   YOUR BODY: seen when you look down, with a shadow under your feet.
+   It sits below the eye line, so it leaves the view when you look up.
+   ========================================================= */
+const bodyRoot = new THREE.Group();
+bodyRoot.visible = false;
+scene.add(bodyRoot);
+const bodyTrousers = std(0x2a2e36, 0.95);
+const bodyShoe = std(0x111113, 0.6);
+const LEG = { hipY: 0.82, thigh: 0.42, shin: 0.4 };
+// each leg is hip -> knee -> foot, so the joints can swing and bend
+const bodyLegs = [];
+for (const sx of [-1, 1]) {
+  const hip = new THREE.Group();
+  hip.position.set(sx * 0.11, LEG.hipY, 0);
+  bodyRoot.add(hip);
+  const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, LEG.thigh - 0.17, 4, 10), bodyTrousers);
+  thigh.position.y = -LEG.thigh / 2;
+  thigh.castShadow = true;
+  hip.add(thigh);
+  const knee = new THREE.Group();
+  knee.position.y = -LEG.thigh;
+  hip.add(knee);
+  const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, LEG.shin - 0.15, 4, 10), bodyTrousers);
+  shin.position.y = -LEG.shin / 2;
+  shin.castShadow = true;
+  knee.add(shin);
+  const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.26), bodyShoe);
+  shoe.position.set(0, -0.37, -0.04);
+  shoe.castShadow = true;
+  knee.add(shoe);
+  bodyLegs.push({ hip, knee, side: sx });
+}
+
+// the leg animation: a walking cycle, a bigger sprint cycle, bent knees when
+// crouching, and legs stretched out in front while sliding
+function animateLegs() {
+  const ph = hand.phase;
+  const w = hand.walkW, sp = hand.sprintW;
+  const amp = 0.35 * w + 0.6 * sp;           // how far the legs swing
+  const kneeAmt = 0.5 * w + 0.9 * sp;        // how much the knee bends on the way forward
+  const crouch = G.top < 1.4;
+  const slide = G.slideT > 0;
+  const idle = Math.max(0, 1 - Math.max(w, sp));
+  bodyLegs.forEach((L) => {
+    const p = ph + (L.side < 0 ? 0 : Math.PI);      // the two legs are half a cycle apart
+    const swing = Math.sin(p) * amp;
+    const bend = Math.max(0, Math.sin(p + 1.2)) * kneeAmt;
+    let hipX = swing, kneeX = -bend, hipZ = Math.sin(G.time * 0.8) * 0.01 * idle;
+    if (crouch) { hipX = 0.6 + swing * 0.3; kneeX = -1.0 - bend * 0.3; }
+    if (slide) { hipX = 1.0; kneeX = -0.1; }
+    L.hip.rotation.set(hipX, 0, hipZ);
+    L.knee.rotation.set(kneeX, 0, 0);
+  });
+}
+
+const blobTex = makeTex((g, sz) => {
+  const gr = g.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2);
+  gr.addColorStop(0, 'rgba(0,0,0,0.85)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, sz, sz);
+}, 128);
+const blobShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.9, 0.9),
+  new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })
+);
+blobShadow.rotation.x = -Math.PI / 2;
+blobShadow.visible = false;
+scene.add(blobShadow);
+
+function updateBody() {
+  const show = !['menu', 'intro', 'white', 'slam', 'caught', 'victory', 'keypad', 'terminal', 'hidden'].includes(G.phase);
+  bodyRoot.visible = show;
+  blobShadow.visible = show;
+  // the body stands about 60 cm in front of the eye, so the feet come into view when you look down
+  const bx = G.px - Math.sin(G.yaw) * 0.6, bz = G.pz - Math.cos(G.yaw) * 0.6;
+  bodyRoot.position.set(bx, 0, bz);
+  bodyRoot.rotation.y = G.yaw;
+  bodyRoot.scale.y = clamp(G.top / CFG.standTop, 0.6, 1);   // the body crouches with you
+  blobShadow.position.set(bx, 0.012, bz);
+  animateLegs();
 }
 
 /* =========================================================
