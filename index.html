@@ -66,7 +66,7 @@ body.bubble #message{bottom:auto;top:36%}
 @keyframes pulse{from{opacity:.4}to{opacity:1}}
 
 /* Tutorial banner */
-#tutorial{position:absolute;top:16%;left:50%;transform:translateX(-50%);padding:10px 18px;background:#080a0dd0;border:1px solid #ffffff30;border-radius:6px;font-size:17px;letter-spacing:1px;text-align:center;white-space:nowrap;text-shadow:0 2px 8px #000}
+#tutorial{position:absolute;top:34%;left:50%;transform:translateX(-50%);padding:10px 18px;background:#080a0dd0;border:1px solid #ffffff30;border-radius:6px;font-size:17px;letter-spacing:1px;text-align:center;white-space:nowrap;text-shadow:0 2px 8px #000}
 
 /* Checklist */
 #checklist{margin-top:14px;font-size:13px;letter-spacing:.5px;color:#ddd;text-shadow:0 2px 8px #000}
@@ -77,6 +77,9 @@ body.bubble #message{bottom:auto;top:36%}
 #waypoint{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:12px;letter-spacing:2px;text-shadow:0 0 8px #000;white-space:nowrap;will-change:transform}
 #wpMark{font-size:18px;color:#ffe9b0;text-shadow:0 0 10px #ffb84d;animation:pulse .9s infinite alternate}
 
+
+/* Optional goals */
+.opt{margin-top:12px;color:#c9b87a;font-size:12px;letter-spacing:1px;text-shadow:0 2px 8px #000;max-width:420px}
 
 /* Chapter 3 + codes + closet + fades */
 .chHead{color:#ffe9b0;letter-spacing:2px;font-size:12px;margin-bottom:2px}
@@ -99,6 +102,19 @@ body.closet #closet{display:block}
 #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:#ffffffb0;transform:translate(-50%,-50%)}
 .tbtn{position:absolute;border-radius:50%;background:#000a;color:#fff;border:2px solid #ffffff66;font:bold 12px Arial,sans-serif;width:70px;height:70px;pointer-events:auto;touch-action:none;letter-spacing:1px}
 .tbtn:active{background:#fff3}
+
+
+/* Admin terminal (secret room) */
+#terminal{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:23}
+.termBox{width:min(560px,92vw);background:#020a04;border:1px solid #2e8a4f;padding:22px;color:#3cff7a;font-family:monospace;box-shadow:0 0 30px #1cff6a22}
+.termTitle{letter-spacing:3px;margin-bottom:12px;color:#7dffaa}
+#termOut{white-space:pre-wrap;margin:0 0 14px;font:14px/1.5 monospace;color:#3cff7a}
+.termMenu,.termRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#termText{width:100%;background:#031207;color:#bfffd3;border:1px solid #2e8a4f;font:14px monospace;padding:8px;box-sizing:border-box}
+.tbtnT{background:#031207;color:#3cff7a;border:1px solid #2e8a4f;padding:10px 14px;font:bold 13px monospace;cursor:pointer}
+.tbtnT:hover{background:#0b2a16}
+
+.chanLink{color:#ffe9b0;text-decoration:underline}
 
 /* Vignette */
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,#0000 50%,#000c 100%)}
@@ -138,6 +154,7 @@ body.menu #hud{display:none}
     <div id="level">LEVEL 001 / THE ABANDONED HOUSE · v0.03</div>
     <div id="objective"></div>
     <div id="checklist"></div>
+    <div id="optional" class="opt"></div>
   </div>
   <div id="inventory">
     <div>KEYS <span id="keys">0/3</span></div>
@@ -145,6 +162,7 @@ body.menu #hud{display:none}
     <div>FUSES INSTALLED <span id="fuses">0/3</span></div>
     <div>FUSE BOXES CARRIED <span id="carry">0</span></div>
     <div>ROOMS CHECKED <span id="rooms">0/10</span></div>
+    <div>LETTERS <span id="letters">0/8</span></div>
   </div>
   <div id="crosshair"></div>
   <div id="prompt" hidden></div>
@@ -221,6 +239,7 @@ body.menu #hud{display:none}
     <div class="eyebrow">CREDITS</div>
     <h2>Level 001: The Abandoned House</h2>
     <p>Built in three.js (MIT license). Everything runs offline from this one file.</p>
+    <p>Watch the channel: <a class="chanLink" href="https://www.youtube.com/@Chronos-Prime/" target="_blank" rel="noopener">ChronosPrime on YouTube</a></p>
     <p class="small">CELESTIAL–ANGEL IS WATCHING.</p>
     <button class="menubtn" data-back>BACK</button>
   </div>
@@ -252,6 +271,22 @@ body.menu #hud{display:none}
     <p id="caughtMsg"></p>
     <p class="small">Your progress returns to the last checkpoint.</p>
     <button class="mainbtn" id="retryBtn">BACK TO CHECKPOINT</button>
+  </div>
+</div>
+
+<div id="terminal" hidden>
+  <div class="termBox">
+    <div class="termTitle">ADMIN TERMINAL</div>
+    <pre id="termOut"></pre>
+    <div id="termMenu" class="termMenu"></div>
+    <div id="termMail" hidden>
+      <textarea id="termText" rows="4" placeholder="Type your message..."></textarea>
+      <div class="termRow">
+        <button class="tbtnT" id="termSend">OPEN IN EMAIL</button>
+        <button class="tbtnT" id="termBack">BACK</button>
+      </div>
+    </div>
+    <div class="termRow"><button class="tbtnT" id="termClose">CLOSE [ESC]</button></div>
   </div>
 </div>
 
@@ -4031,7 +4066,7 @@ const G = {
   lastPrompt: '',
   fusesFound: 0,
   flags: { runNote: false, hallOpen: false, chaseDone: false, exitDone: false,
-           cellarNote: false, gateOpen: false, hid: false, safeOpen: false, finished: false },
+           cellarNote: false, gateOpen: false, hid: false, safeOpen: false, finished: false, musicSolved: false, secretOpen: false },
   moved: 0,
   lookedAmt: 0,
   sprinted: 0,
@@ -4641,7 +4676,7 @@ function generatorModel() {
    ========================================================= */
 // ---- HOUSE (x -12..12, z 0..24)
 wallRun(false, -12, 0, 24);                    // west outer
-wallRun(false, 12, 0, 24);                     // east outer
+wallRun(false, 12, 0, 24, [[14, 16]]);                     // east outer
 wallRun(true, 24, -12, 12);                    // south outer
 wallRun(true, 0, -12, 12, [[-2, 2]]);          // north outer, opening for the hallway
 const hallDoor = doorPiece(0, -2, 2);          // the locked hallway door
@@ -4818,6 +4853,9 @@ const LAMP_SPECS = [
   { x: 20, y: 2.6, z: -42, base: 3.3 },
   { x: 0, y: 2.5, z: 44, base: 4.5 },
   { x: 0, y: 2.5, z: 63, base: 4.5 },
+  { x: 16, y: 2.6, z: 14, base: 3.0 },
+  { x: 24, y: 2.6, z: 14, base: 3.0 },
+  { x: 24, y: 2.6, z: -2, base: 2.2 },
 ];
 const lamps = LAMP_SPECS.map((s) => {
   const L = new THREE.PointLight(0xffd39a, s.base, 12, 1.2);
@@ -4865,6 +4903,76 @@ function flatten(group) {
   }
   scene.remove(group);
 }
+/* ---------- EAST WING: library, music box, study (chapter 1-2 extension) ---------- */
+let studyDoor = null;
+let secretDoor = null;
+function buildExtension() {
+  const floorTex = makeTex(drawWood);
+  floorTex.repeat.set(4, 10);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(16, 20), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7 }));
+  fl.rotation.x = -Math.PI / 2;
+  fl.position.set(20, 0, 14);
+  fl.receiveShadow = true;
+  scene.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(16, 20), ceilMatA);
+  ce.rotation.x = Math.PI / 2;
+  ce.position.set(20, CFG.wallHeight, 14);
+  scene.add(ce);
+  // outer walls of the wing (its west side is the house's east wall)
+  wallRun(true, 4, 12, 28, [[22, 24]], wallA);          // the study's north wall, with a hollow section
+  secretDoor = wallRun(true, 4, 22, 24, [], M.woodDoor, true)[0];
+  wallRun(true, 24, 12, 28, [], wallA);
+  wallRun(false, 28, 4, 24, [], wallA);
+  // library | study, with the locked study door in the gap
+  wallRun(false, 20, 4, 24, [[14, 16]], wallA);
+  studyDoor = wallRun(false, 20, 14, 16, [], M.woodDoor, true)[0];
+  // library
+  place(bookshelf(3.0, 2.2, 0.4), 13.9, 4.4, 3.0, 0.4, 0);
+  place(bookshelf(3.0, 2.2, 0.4), 17.0, 4.4, 3.0, 0.4, 0);
+  place(table(1.6, 1.0, 0.8, M.woodMid), 15.5, 11.5, 1.6, 1.0, 0);
+  place(chair(), 14.2, 11.5, 0.5, 0.5, Math.PI / 2);
+  place(chair(), 16.8, 11.5, 0.5, 0.5, -Math.PI / 2);
+  place(armchair(M.fabricGreen), 13.6, 17.5, 1.0, 1.0, 0);
+  place(wardrobe(4.0, 0.9, 0.7), 16.0, 21.4, 4.0, 0.7, 0);       // the sideboard the music box sits on
+  place(plant(), 13.0, 22.5, 0.5, 0.5, 0);
+  rug(16, 12.5, 3.5, 4.0);
+  // study
+  place(desk(2.0, 0.9), 25.0, 10.0, 2.0, 0.9, 0);
+  place(chair(), 25.0, 11.4, 0.5, 0.5, Math.PI);
+  place(bookshelf(3.0, 2.2, 0.4), 27.5, 18.0, 3.0, 0.4, Math.PI / 2);
+  place(filingCab(0.6, 0.6, 1.3), 22.0, 22.5, 0.6, 0.6, 0);
+  place(lampStand(), 23.2, 6.5, 0.5, 0.5, 0, false);
+  rug(25, 14, 3, 2.6);
+
+  // the secret admin room, behind the study's north wall (x 20..28, z -8..4)
+  const sf = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), new THREE.MeshStandardMaterial({ map: makeTex(drawPlaster), roughness: 0.9 }));
+  sf.rotation.x = -Math.PI / 2;
+  sf.position.set(24, 0, -2);
+  sf.receiveShadow = true;
+  scene.add(sf);
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), ceilMatA);
+  sc.rotation.x = Math.PI / 2;
+  sc.position.set(24, CFG.wallHeight, -2);
+  scene.add(sc);
+  wallRun(true, -8, 20, 28, [], wallA);
+  wallRun(false, 28, -8, 4, [], wallA);
+  wallRun(false, 20, -8, 4, [], wallA);
+  place(desk(2.0, 0.9), 24.0, -1.5, 2.0, 0.9, 0);
+  const screenTex = makeTex((g, sz) => {
+    g.fillStyle = '#021a07';
+    g.fillRect(0, 0, sz, sz);
+    g.fillStyle = '#3cff7a';
+    g.font = `bold ${sz * 0.14}px monospace`;
+    g.fillText('ADMIN', sz * 0.08, sz * 0.3);
+    g.font = `${sz * 0.11}px monospace`;
+    g.fillText('> _', sz * 0.08, sz * 0.5);
+  }, 256);
+  const monitor = new THREE.Mesh(boxGeo(0.7, 0.45, 0.05, 0), new THREE.MeshBasicMaterial({ map: screenTex }));
+  monitor.position.set(24.0, 1.12, -1.75);
+  world.add(monitor);
+  place(filingCab(0.6, 0.6, 1.3), 21.5, -6.5, 0.6, 0.6, 0);
+}
+
 /* ---------- CELLAR (chapter 3): geometry, built before the static merge ---------- */
 let gateDoor = null, finalDoor = null;
 const cellarMeshes = [];
@@ -4925,6 +5033,7 @@ function buildCellarGeometry() {
   place(crate(0.8), 6.2, 65.0, 0.8, 0.8, 0);
 }
 buildCellarGeometry();
+buildExtension();
 // the abandoned look: scattered debris and cobwebs (visual only, nothing blocks you)
 (function addAbandonedDetail() {
   const debrisMats = [M.woodDark, M.woodMid, M.rust, paperMat, M.metal];
@@ -5279,6 +5388,8 @@ function applySave(d) {
   if (G.flags.chaseDone) removeWall(chaseDoor);
   if (G.flags.gateOpen) removeWall(gateDoor);
   if (G.flags.safeOpen) removeWall(finalDoor);
+  if (G.flags.musicSolved) { removeWall(studyDoor); panelIt.phases = ['explore', 'generator']; }
+  if (G.flags.secretOpen) removeWall(secretDoor);
   for (let i = 0; i < G.installed; i++) slots[i].material = new THREE.MeshBasicMaterial({ color: 0x47caff });
   lampC.intensity = G.installed > 0 ? 1.6 * (G.installed / 3) : 0;
   genIt.phases = G.installed >= 3 ? [] : ['generator'];
@@ -5504,11 +5615,153 @@ const safeIt = interact(-4, 64.2, 'Open the safe', ['cellar'], () => {
 });
 
 /* =========================================================
+   EAST WING: music box puzzle, study door, eight hidden letters
+   ========================================================= */
+const MUSIC_TEXT =
+  'The music box on the sideboard plays the house\'s old song. I wrote the tune out for whoever comes after me.\n\n' +
+  'Press the brass keys in this order: the third, the first, the first again, then the fourth.\n\n' +
+  'The study door will hear it. The study also has one more secret: its north wall is hollow.';
+const MUSIC_SOLUTION = [3, 1, 1, 4];
+let musicSeq = [];
+function pressMusicKey(n) {
+  if (G.flags.musicSolved) return;
+  musicSeq.push(n);
+  const k = musicSeq.length - 1;
+  if (musicSeq[k] !== MUSIC_SOLUTION[k]) {
+    musicSeq = [];
+    say('The keys click back into place. Start the tune again.', 3200);
+    return;
+  }
+  if (musicSeq.length < MUSIC_SOLUTION.length) {
+    say(`Note ${musicSeq.length} of 4 plays.`, 1800);
+    return;
+  }
+  G.flags.musicSolved = true;
+  removeWall(studyDoor);
+  musicIts.forEach((it) => retire(it));
+  panelIt.phases = ['explore', 'generator'];
+  updateHud();
+  say('A tune plays and stops. The study door unlocks.', 3600);
+}
+const musicIts = [1, 2, 3, 4].map((n) => {
+  const x = 14.6 + (n - 1);
+  const m = keyMesh();
+  m.position.set(x, 0.95, 21.4);
+  scene.add(m);
+  const it = interact(x, 21.4, `Press brass key ${n}`, ['explore', 'generator'], null, m);
+  it.onUse = () => pressMusicKey(n);
+  return it;
+});
+interact(15.5, 11.5, 'Read the music book', ['explore', 'generator'], () => openPaper('MUSIC BOOK', MUSIC_TEXT));
+interact(19.0, 15, 'Try the study door', ['explore', 'generator'], () => {
+  if (G.flags.musicSolved) say('The study door stands open.', 2400);
+  else say('Locked. Somewhere in the library, a tune box is waiting for the right order.', 3600);
+});
+
+const FINAL_LETTER_2 =
+  'You found all eight letters. I hid them because I wanted someone to read the whole story, not only the part I was afraid of.\n\n' +
+  'The house will forget you when you leave. The Keeper will not. Be kind to whoever comes next.\n\n— Ilse Maren';
+const LETTERS = [
+  { x: -10.2, z: 6.5, text: 'Day 40. The lamps came on by themselves again. I stopped counting them after the fifth. I am writing this under the sofa so the stairs cannot hear.' },
+  { x: -9.6, z: 14.6, text: 'I dream of a white figure standing in the hallway with its hands open. It never speaks in my dreams. It only waits.' },
+  { x: 9.5, z: 1.2, text: 'I kept the kettle warm for the Keeper. It does not drink. It only watches the kettle until it boils, and then it watches me.' },
+  { x: 13.3, z: 5.5, text: 'The library shelves are the only honest things in this house. Every book is a door I could not open.' },
+  { x: 26.5, z: 22, text: 'I bound it in 1893 with lamp oil and a promise. The promise was that no one else would have to keep it. I was wrong about that.' },
+  { x: -23.5, z: -40, text: 'The generator is not for power. It is for listening. Every fuse box is a tooth in the Keeper\'s jaw.' },
+  { x: 7, z: -30, text: 'I left a spare fuse under the table for whoever comes next. If you found it, you are closer than I was.' },
+  { x: -7, z: 38.5, text: 'The gate was never locked to keep people in. It was locked to keep the angel from getting out, and the angel never once tried.' },
+];
+const letterIts = LETTERS.map((L) => {
+  const m = noteMesh();
+  m.position.set(L.x, 0.01, L.z);
+  scene.add(m);
+  const it = interact(L.x, L.z, 'Pick up the letter', ['explore', 'generator', 'cellar'], null, m);
+  it.onUse = () => {
+    retire(it);
+    const found = letterIts.filter((x) => x.used).length;
+    openPaper(`LETTER ${found} OF ${LETTERS.length}`, L.text, () => {
+      if (found === LETTERS.length) openPaper('ILSE · THE LAST LETTER', FINAL_LETTER_2);
+    });
+    updateHud();
+  };
+  return it;
+});
+
+/* =========================================================
+   THE SECRET ADMIN ROOM: a loose panel, an admin terminal, and a mail button
+   ========================================================= */
+const panelIt = interact(22.5, 5.5, 'Pull the loose panel', [], () => {
+  panelIt.used = true;
+  G.flags.secretOpen = true;
+  removeWall(secretDoor);
+  updateHud();
+  say('Something clicks behind the study wall.', 3200);
+});
+const DEV_EMAIL = 'stivepierre60@gmail.com';
+interact(24.0, -0.2, 'Use the admin terminal', ['explore', 'generator'], () => openTerminal());
+
+function openTerminal() {
+  G.kpPrev = G.phase;
+  G.phase = 'terminal';
+  $('terminal').hidden = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  termShowMenu();
+}
+function closeTerminal() {
+  if (G.phase !== 'terminal') return;
+  $('terminal').hidden = true;
+  G.phase = G.kpPrev || 'explore';
+  requestLock();
+}
+function termStatus() {
+  const found = letterIts.filter((x) => x.used).length;
+  return `> ADMIN CONSOLE · ACCESS GRANTED\n` +
+    `> chapter ${G.chapter} · keys ${G.keys}/3 · notes ${G.notesRead}/3 · fuses ${G.installed}/3\n` +
+    `> letters found ${found}/${LETTERS.length} · study ${G.flags.musicSolved ? 'open' : 'locked'}\n` +
+    `> progress saved: ${loadSave() ? 'yes' : 'no'}\n\n> choose an option below.`;
+}
+function termShowMenu() {
+  $('termMail').hidden = true;
+  $('termOut').textContent = termStatus();
+  const menu = $('termMenu');
+  menu.innerHTML = '';
+  const add = (label, fn) => {
+    const b = document.createElement('button');
+    b.className = 'tbtnT';
+    b.textContent = label;
+    b.onclick = fn;
+    menu.appendChild(b);
+  };
+  add('MESSAGE THE DEVELOPER', termShowMail);
+  add('REFRESH STATUS', termShowMenu);
+  add('WATCH CHRONOSPRIME ON YOUTUBE', () => window.open('https://www.youtube.com/@Chronos-Prime/', '_blank', 'noopener'));
+  add('LEAVE THE CONSOLE', closeTerminal);
+}
+function termShowMail() {
+  $('termMenu').innerHTML = '';
+  $('termMail').hidden = false;
+  $('termOut').textContent = `> to: ${DEV_EMAIL}\n> write your message. It opens in your own email app; you press send there.`;
+  $('termText').value = '';
+  $('termText').focus();
+}
+$('termSend').onclick = () => {
+  const body = $('termText').value.trim() || '(no message)';
+  const url = `mailto:${DEV_EMAIL}?subject=${encodeURIComponent('Abandoned House: admin terminal message')}` +
+    `&body=${encodeURIComponent(body + `\n\n— sent from the admin terminal (chapter ${G.chapter})`)}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.click();
+  $('termOut').textContent = `> opening your email app.\n> if nothing opens, email ${DEV_EMAIL} directly.`;
+};
+$('termBack').onclick = termShowMenu;
+$('termClose').onclick = closeTerminal;
+
+/* =========================================================
    CHAPTER 3 TRANSITION
    ========================================================= */
 function updateChapterLabel() {
   const names = { 1: 'THE HOUSE', 2: 'THE WING', 3: 'THE CELLAR' };
-  $('level').textContent = `LEVEL 001 · CHAPTER ${G.chapter}: ${names[G.chapter]} · v0.07`;
+  $('level').textContent = `LEVEL 001 · CHAPTER ${G.chapter}: ${names[G.chapter]} · v0.11`;
 }
 function goToCellar() {
   G.phase = 'transition';
@@ -5688,6 +5941,8 @@ function updateHud() {
   $('fuses').textContent = `${G.installed}/3`;
   $('carry').textContent = G.fusesCarried;
   $('rooms').textContent = `${G.visited.size}/10`;
+  $('letters').textContent = `${letterIts.filter((x) => x.used).length}/${LETTERS.length}`;
+  $('optional').textContent = `Optional: hidden letters ${letterIts.filter((x) => x.used).length}/${LETTERS.length}   ·   music box and study ${G.flags.musicSolved ? 'open' : 'locked'}`;
   renderChecklist();
   updateChapterLabel();
 }
@@ -5731,6 +5986,7 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('keydown', (e) => {
   keysDown.add(e.code);
+  if (G.phase === 'terminal') { if (e.code === 'Escape') closeTerminal(); return; }
   if (G.phase === 'intro') {
     if (['Space', 'Enter', 'KeyE'].includes(e.code) && !e.repeat) onIntroClick();
     return;
@@ -6054,6 +6310,7 @@ function update(dt) {
   }
 
   G.eyeY += ((G.top - 0.15) - G.eyeY) * Math.min(1, dt * 12);
+  updateHand(dt);
   // camera, with shake
   G.shake = Math.max(0, G.shake - dt * 1.6);
   const sh = G.shake * 0.12;
@@ -6099,6 +6356,7 @@ window.addEventListener('resize', () => {
 function doInteract() {
   if (G.phase === 'reading') { closePaper(); return; }
   if (!INTERACT_PHASES.includes(G.phase)) return;
+  handReach();
   const it = nearestInteract();
   if (it) it.onUse();
 }
@@ -6348,6 +6606,94 @@ function finishSlam() {
   updateHud();
   say('Through the door. The next room is cold and silent.', 3000);
   setObjective('Read the 3 notes. Find 3 fuse boxes. Power the generator.');
+}
+
+/* =========================================================
+   FIRST-PERSON HAND: a modelled hand holding the flashlight, with
+   idle, walking and sprinting animation, a crouch drop, and a reach
+   when you interact
+   ========================================================= */
+const handRoot = new THREE.Group();
+camera.add(handRoot);
+const handSkin = new THREE.MeshStandardMaterial({ color: 0xc39c7e, roughness: 0.55, metalness: 0 });
+const handSleeve = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 });
+const handLens = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
+const handMetal = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.4, metalness: 0.6 });
+const HAND_BASE = new THREE.Vector3(0.27, -0.27, -0.42);
+
+function hmesh(geo, mat, parent, x, y, z) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+// a finger is three bending segments; negative curl bends it down around the flashlight
+function makeFinger(parent, x, y, z) {
+  const root = new THREE.Group();
+  root.position.set(x, y, z);
+  parent.add(root);
+  const seg = [0.045, 0.035, 0.03];
+  const joints = [];
+  let cur = root;
+  for (let i = 0; i < 3; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0, i === 0 ? 0 : -seg[i - 1]);
+    cur.add(pivot);
+    const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, seg[i], 4, 8), handSkin);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.z = -seg[i] / 2;
+    pivot.add(cap);
+    joints.push(pivot);
+    cur = pivot;
+  }
+  return { joints };
+}
+
+const palm = new THREE.Group();
+handRoot.add(palm);
+const palmMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), handSkin);
+palmMesh.scale.set(0.075, 0.03, 0.095);
+palmMesh.position.set(0, 0, -0.02);
+palm.add(palmMesh);
+const fingers = [];
+[-0.05, -0.017, 0.016, 0.045].forEach((x) => fingers.push(makeFinger(palm, x, -0.004, -0.07)));
+fingers.push(makeFinger(palm, -0.072, -0.01, -0.03));   // thumb, on the other side
+
+// the flashlight in the fist
+hmesh(new THREE.CylinderGeometry(0.022, 0.026, 0.22, 14), handMetal, palm, 0, -0.01, -0.12).rotation.x = Math.PI / 2;
+hmesh(new THREE.CircleGeometry(0.022, 14), handLens, palm, 0, -0.01, -0.235).rotation.y = Math.PI;
+// the sleeve, mostly out of view
+hmesh(new THREE.CylinderGeometry(0.07, 0.08, 0.4, 14), handSleeve, palm, 0, -0.02, 0.2).rotation.x = Math.PI / 2;
+hmesh(new THREE.SphereGeometry(0.05, 12, 10), handSkin, palm, 0, -0.01, 0.02);
+
+const hand = { phase: 0, lastMoved: 0, walkW: 0, sprintW: 0, reachT: 0, crouchY: 0 };
+function handReach() { hand.reachT = 0.4; }
+function updateHand(dt) {
+  handRoot.visible = !['menu', 'intro', 'white', 'slam', 'caught', 'victory', 'keypad', 'terminal'].includes(G.phase);
+  // speed from the distance walked this frame
+  const d = G.moved - hand.lastMoved;
+  hand.lastMoved = G.moved;
+  const spd = dt > 0 ? d / dt : 0;
+  const moving = spd > 0.35;
+  const sprinting = spd > 4.2;
+  hand.walkW += ((moving && !sprinting ? 1 : 0) - hand.walkW) * Math.min(1, dt * 8);
+  hand.sprintW += ((sprinting ? 1 : 0) - hand.sprintW) * Math.min(1, dt * 8);
+  hand.phase += dt * (sprinting ? 12 : moving ? 7.5 : 2.0);
+  const idle = Math.max(0, 1 - Math.max(hand.walkW, hand.sprintW));
+  // crouching lowers the hand
+  hand.crouchY += ((G.top < 1.4 ? -0.07 : 0) - hand.crouchY) * Math.min(1, dt * 10);
+  // interacting reaches forward
+  hand.reachT = Math.max(0, hand.reachT - dt);
+  const reach = hand.reachT > 0 ? Math.sin((hand.reachT / 0.4) * Math.PI) : 0;
+
+  const bob = Math.sin(hand.phase) * (0.010 * hand.walkW + 0.028 * hand.sprintW) + Math.sin(G.time * 1.6) * 0.003 * idle;
+  const sway = Math.cos(hand.phase * 0.5) * (0.006 * hand.walkW + 0.02 * hand.sprintW);
+  const roll = Math.sin(hand.phase) * (0.02 * hand.walkW + 0.06 * hand.sprintW);
+  handRoot.position.set(HAND_BASE.x + sway, HAND_BASE.y + bob + hand.crouchY, HAND_BASE.z - reach * 0.15);
+  handRoot.rotation.set(0.02 * hand.walkW + 0.16 * hand.sprintW - reach * 0.4, 0, roll);
+  // fingers hold tight when walking, loosen a little when sprinting
+  const grip = -1.5 + 0.5 * hand.sprintW;
+  for (const f of fingers) f.joints.forEach((j, i) => { j.rotation.x = grip * (i === 0 ? 1 : 0.8); });
 }
 
 /* =========================================================
