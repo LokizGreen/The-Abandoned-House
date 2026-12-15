@@ -116,6 +116,7 @@ body.closet #closet{display:block}
 
 .chanLink{color:#ffe9b0;text-decoration:underline}
 
+
 /* Vignette */
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,#0000 50%,#000c 100%)}
 body.ending #vignette{display:none}
@@ -232,6 +233,7 @@ body.menu #hud{display:none}
       <span id="sensVal">100%</span>
     </label>
     <label class="row"><input type="checkbox" id="invert"> Invert mouse Y</label>
+    <label class="row"><input type="checkbox" id="freeLook"> Look with the mouse without clicking</label>
     <button class="menubtn" data-back>BACK</button>
   </div>
 
@@ -4061,6 +4063,8 @@ const G = {
   activeScene: null,
   monsterOn: false,
   monsterWait: 0,
+  freeLook: false,
+  resumeOnClick: false,
   level: 1,
   l2: null,
   sens: 1,
@@ -5971,9 +5975,14 @@ function caught(msg) {
   $('caught').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock();
 }
-$('retryBtn').onclick = () => { if (G.level === 2) { $('caught').hidden = true; startLevel2(); } else location.reload(); };   // level 1 returns to the menu's CONTINUE
+$('retryBtn').onclick = () => {
+  if (G.level === 2) { $('caught').hidden = true; startLevel2(); return; }
+  // level 1: reload straight into the last checkpoint (no menu)
+  try { sessionStorage.setItem('ah_autoresume', '1'); } catch (e) { /* storage blocked */ }
+  location.reload();
+};
 $('victoryBtn').onclick = () => { if (G.level === 2) startLevel2(); else { clearSave(); location.reload(); } };
-$('nextBtn').onclick = () => startLevel2();
+$('nextBtn').onclick = () => { $('victory').hidden = true; startLevel2(); };
 
 /* =========================================================
    HUD
@@ -6023,11 +6032,14 @@ let locked = false;
 
 function requestLock() {
   if (G.phase === 'menu' || G.phase === 'caught' || G.phase === 'victory') return;
+  if (!canvas.requestPointerLock) { G.freeLook = true; return; }
   try {
-    const p = canvas.requestPointerLock && canvas.requestPointerLock();
-    if (p && p.catch) p.catch(() => {});
-  } catch (e) { /* pointer lock unavailable: drag-to-look still works */ }
+    const p = canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => { G.freeLook = true; });
+  } catch (e) { G.freeLook = true; }   // blocked (for example by a preview frame): mouse look without clicking
 }
+// the browser refused pointer lock: move the mouse to look, no click needed
+document.addEventListener('pointerlockerror', () => { G.freeLook = true; });
 
 canvas.addEventListener('mousedown', () => {
   G.dragging = true;
@@ -6038,7 +6050,7 @@ document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
 });
 document.addEventListener('mousemove', (e) => {
-  if (!(locked || G.dragging)) return;
+  if (!(locked || G.dragging || G.freeLook)) return;
   if (G.phase === 'reading' || G.phase === 'cutscene' || G.phase === 'white' || G.phase === 'menu') return;
   G.lookedAmt += Math.abs(e.movementX) + Math.abs(e.movementY);
   G.yaw -= e.movementX * 0.0022 * G.sens;
@@ -6824,6 +6836,7 @@ function updateHand(dt) {
    ========================================================= */
 let watcher = null;
 let l2Gate = null;
+let rootDoor = null;
 const L2_BATTERY_TOTAL = 3;
 
 function buildLevel2() {
@@ -6841,7 +6854,8 @@ function buildLevel2() {
 
   // the hall: x -4..4, z 0..-30
   wallRun(true, 0, -4, 4, [], wallB);
-  wallRun(false, -4, -30, 0, [[-14, -10]], wallB);     // shed doorway
+  wallRun(false, -4, -30, 0, [[-22, -20], [-14, -10]], wallB);   // shed doorway and the hidden root-cellar door
+  rootDoor = wallRun(false, -4, -22, -20, [], M.woodDoor, true)[0];
   wallRun(false, 4, -30, 0, [[-26, -22]], wallB);      // store doorway
   wallRun(true, -30, -4, 4, [[-2, 2]], wallB);         // the gate at the end
   l2Gate = wallRun(true, -30, -2, 2, [], M.woodDoor, true)[0];
@@ -6853,6 +6867,14 @@ function buildLevel2() {
   wallRun(true, -20, 4, 12, [], wallB);
   wallRun(true, -28, 4, 12, [], wallB);
   wallRun(false, 12, -28, -20, [], wallB);
+  // root cellar: behind the hidden door in the hall's west wall
+  wallRun(false, -12, -28, -16, [], wallB);
+  wallRun(true, -28, -12, -4, [], wallB);
+  const rootNote = noteMesh();
+  rootNote.position.set(-8, 0.01, -22);
+  scene.add(rootNote);
+  interact(-8, -22, 'Read the damp note', ['l2'], () =>
+    openPaper('DAMP NOTE', ROOT_NOTE_TEXT), rootNote);
 
   // the conservatory: plants and benches
   for (const [x, z] of [[-3, -3], [3, -7], [-3, -19], [2.9, -17.5], [-10, -9.5], [8, -26]]) place(plant(), x, z, 0.6, 0.6, 0);
@@ -6863,15 +6885,15 @@ function buildLevel2() {
 
   // lights: dim and greenish, flickering like the rest of the house
   for (const [x, z] of [[0, -6], [0, -20], [-8, -12], [8, -24]]) {
-    const L = new THREE.PointLight(0xc8ffd8, 1.6, 9, 1.4);
+    const L = new THREE.PointLight(0xc8ffd8, 0.9, 9, 1.4);
     L.position.set(x, 2.6, z);
-    L.userData.base = 1.6;
+    L.userData.base = 0.9;
     scene.add(L);
     lamps.push(L);
   }
 
   // the Watcher starts at the far end of the hall
-  watcher = { mesh: makeStalker(), x: -1, z: -26 };
+  watcher = { mesh: makeStalker(), x: -1, z: -26, speed: 2.7 };
   watcher.mesh.position.set(watcher.x, 0, watcher.z);
   scene.add(watcher.mesh);
 
@@ -6884,7 +6906,8 @@ function buildLevel2() {
     it.onUse = () => {
       retire(it);
       G.l2.batteries++;
-      G.l2.battery = Math.min(100, G.l2.battery + 50);
+      if (G.l2.batteries === 2) openRootDoor();
+      G.l2.battery = Math.min(100, G.l2.battery + 35);
       say(`Battery found (${G.l2.batteries}/${L2_BATTERY_TOTAL}). The flashlight is brighter.`, 2600);
       updateL2Hud();
     };
@@ -6896,6 +6919,12 @@ function buildLevel2() {
   keyIt.onUse = () => {
     retire(keyIt);
     G.l2.hasKey = true;
+    l2Lightsout();
+    // the second Watcher wakes up in the store room
+    watcher2 = { mesh: makeStalker(), x: 8, z: -24, speed: 3.1 };
+    watcher2.mesh.position.set(watcher2.x, 0, watcher2.z);
+    scene.add(watcher2.mesh);
+    say('Something else has woken in the store room.', 3200);
     say('The greenhouse key. The gate at the end of the hall needs it.', 3200);
     updateL2Hud();
   };
@@ -6908,10 +6937,34 @@ function buildLevel2() {
     if (!G.l2.hasKey) { say('Locked. The gate needs the greenhouse key.', 3000); return; }
     G.phase = 'transition';
     removeWall(l2Gate);
+    G.l2.loop = true;
     winLevel2();
   }, null);
 
   flatten(world);
+}
+
+
+/* =========================================================
+   LEVEL 002 TWISTS
+   ========================================================= */
+const ROOT_NOTE_TEXT =
+  'The conservatory is built over the house\'s old cellar. Ilse hired a gardener in 1893 to watch the lamps while she bound the angel.\n\n' +
+  'The gardener never went home. The Watcher is him. It cannot move while it is seen, and it does not need light to find you.\n\n' +
+  'The gate at the end of the hall was never the way out. It only ever opens onto the hall again.';
+function openRootDoor() {
+  if (!rootDoor) return;
+  removeWall(rootDoor);
+  say('Behind the hall\'s west wall, a door slides open onto a root cellar nobody mapped.', 4200);
+}
+function l2Lightsout() {
+  G.l2.dark = 4;
+  say('The lights die. Something in the glass is breathing.', 3600);
+  for (const w of [watcher, watcher2]) {
+    if (!w) continue;
+    const dx = G.px - w.x, dz = G.pz - w.z, d = Math.hypot(dx, dz);
+    if (d > 2.5) { w.x += (dx / d) * 2.0; w.z += (dz / d) * 2.0; }
+  }
 }
 
 function toggleFlashL2() {
@@ -6936,26 +6989,47 @@ function updateL2Hud() {
   $('optional').textContent = 'F flashlight on/off · press F to save battery';
 }
 
-function updateWatcher(dt) {
-  if (!watcher || G.phase !== 'l2') return;
-  const toX = watcher.x - G.px, toZ = watcher.z - G.pz;
+let watcher2 = null;
+// one Watcher: it moves toward you only while you look away, and creeps closer
+// if it has been unseen for a few seconds
+function moveWatcher(w, dt) {
+  const toX = w.x - G.px, toZ = w.z - G.pz;
   const dist = Math.hypot(toX, toZ);
-  // looking at it? (the camera's forward direction points near the Watcher)
   const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw);
   const watched = dist > 0.01 && (fx * toX + fz * toZ) / dist > 0.6;
+  w.unseen = watched ? 0 : (w.unseen || 0) + dt;
   if (!watched && dist > 1.0) {
-    const step = Math.min(dist, 2.4 * dt);
-    watcher.x += (-toX / dist) * step;
-    watcher.z += (-toZ / dist) * step;
+    const step = Math.min(dist, (w.speed || 2.4) * dt);
+    w.x += (-toX / dist) * step;
+    w.z += (-toZ / dist) * step;
   }
-  watcher.mesh.position.set(watcher.x, 0, watcher.z);
-  if (dist > 0.01) watcher.mesh.rotation.y = Math.atan2(toX, toZ);
-  if (dist < 1.2) caught('The Watcher reached you. Keep your eyes on it: it only moves while you look away.');
+  if (!watched && w.unseen > 4 && dist > 2.0) {
+    w.x += (-toX / dist) * 1.2;
+    w.z += (-toZ / dist) * 1.2;
+    w.unseen = 0;
+  }
+  w.mesh.position.set(w.x, 0, w.z);
+  if (dist > 0.01) w.mesh.rotation.y = Math.atan2(toX, toZ);
+  return Math.hypot(w.x - G.px, w.z - G.pz);
+}
+function updateWatcher(dt) {
+  if (G.phase !== 'l2') return;
+  for (const w of [watcher, watcher2]) {
+    if (!w) continue;
+    if (moveWatcher(w, dt) < 1.2) {
+      caught('The Watcher reached you. Keep your eyes on it: it only moves while you look away.');
+      return;
+    }
+  }
 }
 function updateLevel2(dt) {
   if (G.level !== 2 || G.phase !== 'l2') return;
+  if (G.l2.dark > 0) {
+    G.l2.dark -= dt;
+    for (const L of lamps) L.intensity = 0;
+  }
   if (G.l2.flashOn) {
-    G.l2.battery = Math.max(0, G.l2.battery - dt * 2.2);
+    G.l2.battery = Math.max(0, G.l2.battery - dt * 3.0);
     if (G.l2.battery <= 0) { G.l2.flashOn = false; flashlight.visible = false; say('The flashlight died. Find a battery.', 3000); }
   }
   updateWatcher(dt);
@@ -6980,11 +7054,12 @@ function startLevel2() {
     walls.length = 0;
     interactables.length = 0;
     lamps.length = 0;
+    watcher2 = null;
     monster = null;
     stalker = null;
     slamAnim = null;
     G.slam = false;
-    G.l2 = { battery: 100, flashOn: true, batteries: 0, hasKey: false, hudT: 0 };
+    G.l2 = { battery: 100, flashOn: true, batteries: 0, hasKey: false, hudT: 0, dark: 0 };
     // come back from the white ending: the level's own scene, colours, subtitles and HUD
     G.activeScene = scene;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -7009,9 +7084,15 @@ function winLevel2() {
   $('victory').hidden = true;
   setTimeout(() => {
     $('victory').hidden = false;
-    $('victoryEyebrow').textContent = 'LEVEL 002 COMPLETE';
-    $('victoryTitle').textContent = 'THE GATE OPENS.';
-    $('victoryText').innerHTML = 'The greenhouse lets you out into the cold.<br>48 more levels remain.';
+    if (G.l2.loop) {
+      $('victoryEyebrow').textContent = 'LEVEL 002 COMPLETE';
+      $('victoryTitle').textContent = 'THE GATE OPENS ONTO YOUR HALLWAY.';
+      $('victoryText').innerHTML = 'You never left the conservatory. The gardener has been walking you in a circle.<br>Ilse\'s house keeps what stays too long. 48 more levels remain.';
+    } else {
+      $('victoryEyebrow').textContent = 'LEVEL 002 COMPLETE';
+      $('victoryTitle').textContent = 'THE GATE OPENS.';
+      $('victoryText').innerHTML = 'The greenhouse lets you out into the cold.<br>48 more levels remain.';
+    }
     $('nextBtn').hidden = true;
     $('victoryBtn').textContent = 'PLAY LEVEL 002 AGAIN';
     if (document.pointerLockElement) document.exitPointerLock();
@@ -7135,6 +7216,7 @@ async function runIntro() {
 }
 function onIntroClick() {
   if (G.phase !== 'intro') return;
+  if (G.resumeOnClick) { G.resumeOnClick = false; $('intro').hidden = true; startGame(true); return; }
   if (!$('introNext').hidden) { finishIntro(); return; }
   if (G.skipWait) { const f = G.skipWait; G.skipWait = null; f(); }
 }
@@ -7311,6 +7393,19 @@ $('sens').oninput = (e) => {
   $('sensVal').textContent = e.target.value + '%';
 };
 $('invert').onchange = (e) => { G.invert = e.target.checked; };
+$('freeLook').onchange = (e) => { G.freeLook = e.target.checked; };
+
+// after a checkpoint reload, one click brings you straight back in (no menu)
+let resumeAfterReload = false;
+try { resumeAfterReload = sessionStorage.getItem('ah_autoresume') === '1'; sessionStorage.removeItem('ah_autoresume'); } catch (e) { /* storage blocked */ }
+if (resumeAfterReload && loadSave()) {
+  G.phase = 'intro';
+  $('overlay').hidden = true;
+  $('intro').hidden = false;
+  $('introText').innerHTML = '<p>CLICK TO RESUME FROM YOUR CHECKPOINT</p>';
+  $('introNext').hidden = true;
+  G.resumeOnClick = true;
+}
 
 updateHud();
 requestAnimationFrame(frame);
