@@ -117,6 +117,53 @@ body.closet #closet{display:block}
 .chanLink{color:#ffe9b0;text-decoration:underline}
 
 
+
+/* Menu polish */
+#overlay .panel{animation:panelIn .55s ease both}
+@keyframes panelIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+#overlay h1{text-shadow:0 0 28px #ffffff1f,0 2px 10px #000}
+#overlay .eyebrow{animation:eyebrowIn 1.4s ease both}
+@keyframes eyebrowIn{from{opacity:0;letter-spacing:12px}to{opacity:1;letter-spacing:5px}}
+.menubtn,.mainbtn{transition:transform .15s ease,background .15s ease,color .15s ease,border-color .15s ease}
+.menubtn:hover,.mainbtn:hover{transform:translateX(6px)}
+.menubtn:disabled{opacity:.35;cursor:not-allowed;transform:none;background:#0000}
+.menuVer{position:fixed;left:18px;bottom:14px;z-index:31;font:12px monospace;letter-spacing:2px;color:#ffffff55}
+
+
+/* Keyboard and controller focus, and the pause screen */
+.menubtn:focus-visible,.mainbtn:focus-visible{background:#fff;color:#000;outline:none;transform:translateX(6px)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#pauseMenu{position:fixed;inset:0;z-index:32;background:radial-gradient(ellipse,#0c0e12ee,#000f 80%);display:flex;align-items:flex-start;padding:6vh 0 6vh 7vw;overflow-y:auto}
+#pauseMenu .panel{animation:panelIn .4s ease both;max-width:620px;margin:auto 0;text-align:left}
+#pauseMenu h1{font-size:clamp(34px,6vw,60px);margin:10px 0}
+
+
+/* Menu: animation and looks */
+#overlay .menuBtns > *{animation:btnIn .5s ease backwards}
+#overlay .menuBtns > *:nth-child(1){animation-delay:.05s}
+#overlay .menuBtns > *:nth-child(2){animation-delay:.12s}
+#overlay .menuBtns > *:nth-child(3){animation-delay:.19s}
+#overlay .menuBtns > *:nth-child(4){animation-delay:.26s}
+#overlay .menuBtns > *:nth-child(5){animation-delay:.33s}
+#overlay .menuBtns > *:nth-child(6){animation-delay:.40s}
+#overlay .menuBtns > *:nth-child(7){animation-delay:.47s}
+@keyframes btnIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#overlay h1{background:linear-gradient(90deg,#f4f4f4,#b9c6ff,#ffe9b0,#f4f4f4);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
+@keyframes shimmer{from{background-position:0% 0}to{background-position:200% 0}}
+#overlay::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(to bottom,#0000 0 3px,#0000001c 3px 4px)}
+.menubtn:hover,.mainbtn:hover{box-shadow:0 0 18px #ffffff30}
+.modCard{border:1px solid #ffffff33;padding:14px 16px;margin:12px 0;animation:panelIn .45s ease backwards}
+.modCard b{letter-spacing:2px}
+.modCard p{margin:6px 0 10px;color:#bbb}
+.modCard button{margin-top:4px}
+#modsText{width:100%;background:#050608;color:#cfe8ff;border:1px solid #ffffff44;font:13px monospace;padding:10px;box-sizing:border-box;margin:10px 0}
+.warn{color:#ffb4a0}
+
+
+/* Multiplayer */
+.mpIn{width:100%;padding:10px;background:#050608;color:#cfe8ff;border:1px solid #ffffff44;font:14px monospace;margin:8px 0;box-sizing:border-box}
+#mpHud{position:fixed;top:14px;left:14px;z-index:9;font:13px monospace;color:#cfe8ff;background:#000a;padding:6px 10px;border:1px solid #ffffff22;pointer-events:none}
+
 /* Vignette */
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,#0000 50%,#000c 100%)}
 body.ending #vignette{display:none}
@@ -148,6 +195,7 @@ body.menu #hud{display:none}
 </head>
 <body class="menu">
 <div id="game"></div>
+<div class="menuVer">v1.0.5</div>
 <div id="vignette"></div>
 
 <div id="hud">
@@ -205,10 +253,74 @@ body.menu #hud{display:none}
     <div class="menuBtns">
       <button class="mainbtn" id="continueBtn" hidden>CONTINUE</button>
       <button class="mainbtn" id="start">ENTER THE HOUSE</button>
+      <button class="menubtn" id="levelBtn">LEVEL SELECT</button>
+      <button class="menubtn" id="moreBtn">MORE</button>
       <button class="menubtn" id="howBtn">HOW TO PLAY</button>
       <button class="menubtn" id="setBtn">SETTINGS</button>
       <button class="menubtn" id="credBtn">CREDITS</button>
     </div>
+  </div>
+
+  <div class="panel" id="levelPanel" hidden>
+    <div class="eyebrow">LEVEL SELECT</div>
+    <h2>Choose where to go</h2>
+    <div class="menuBtns">
+      <button class="menubtn" id="lvl1Btn">LEVEL 001 &middot; THE HOUSE</button>
+      <button class="menubtn" id="lvl2Btn">LEVEL 002 &middot; THE DARK CONSERVATORY</button>
+      <p class="small" id="lvlNote"></p>
+    </div>
+    <button class="menubtn" data-back>BACK</button>
+  </div>
+
+  <div class="panel" id="morePanel" hidden>
+    <div class="eyebrow">MORE</div>
+    <h2>Store and mods</h2>
+    <div class="menuBtns">
+      <button class="menubtn" id="storeBtn">STORE</button>
+      <button class="menubtn" id="modsBtn">MODS</button>
+      <button class="menubtn" id="mpBtn">MULTIPLAYER</button>
+    </div>
+    <button class="menubtn" data-back>BACK</button>
+  </div>
+
+  <div class="panel" id="mpPanel" hidden>
+    <div class="eyebrow">MULTIPLAYER</div>
+    <h2>Play with friends</h2>
+    <p class="small">The server must be running. Your friends join with the room code.</p>
+    <input id="mpServer" class="mpIn" value="ws://localhost:8080" placeholder="server address">
+    <input id="mpName" class="mpIn" value="player" maxlength="16" placeholder="your name">
+    <div class="menuBtns"><button class="menubtn" id="mpCreate">CREATE ROOM</button></div>
+    <input id="mpCode" class="mpIn" maxlength="4" placeholder="ROOM CODE" style="text-transform:uppercase">
+    <div class="menuBtns"><button class="menubtn" id="mpJoin">JOIN ROOM</button></div>
+    <p class="small" id="mpStatus"></p>
+    <div class="menuBtns">
+      <button class="mainbtn" id="mpStart" hidden>START THE GAME</button>
+      <button class="menubtn" id="mpLeave" hidden>LEAVE ROOM</button>
+    </div>
+    <button class="menubtn" data-back data-to="morePanel">BACK</button>
+  </div>
+
+  <div class="panel" id="storePanel" hidden>
+    <div class="eyebrow">STORE</div>
+    <h2>Add-ons for the house</h2>
+    <div id="storeList"></div>
+    <p class="small">Installed add-ons run every time you play. Remove one any time.</p>
+    <button class="menubtn" data-back data-to="morePanel">BACK</button>
+  </div>
+
+  <div class="panel" id="modsPanel" hidden>
+    <div class="eyebrow">MODS</div>
+    <h2>Write or paste a mod</h2>
+    <p class="small warn">A mod is JavaScript that runs in your browser. Only install mods from people you trust.</p>
+    <p class="small">api.scene, api.THREE, api.say(text), api.player(), api.threats(), api.onFrame(fn), api.time(), api.flashlight()</p>
+    <textarea id="modsText" rows="8" placeholder="// example: say hello every 10 seconds&#10;let t = 0;&#10;api.onFrame(function (dt) { t += dt; if (t > 10) { t = 0; api.say('hello'); } });"></textarea>
+    <div class="menuBtns">
+      <button class="menubtn" id="modsTry">TRY IT NOW</button>
+      <button class="menubtn" id="modsInstall">INSTALL IT</button>
+    </div>
+    <p class="small" id="modsMsg"></p>
+    <div id="modsList"></div>
+    <button class="menubtn" data-back data-to="morePanel">BACK</button>
   </div>
 
   <div class="panel" id="howPanel" hidden>
@@ -234,6 +346,7 @@ body.menu #hud{display:none}
     </label>
     <label class="row"><input type="checkbox" id="invert"> Invert mouse Y</label>
     <label class="row"><input type="checkbox" id="freeLook"> Look with the mouse without clicking</label>
+    <label class="row"><input type="checkbox" id="ambient" checked> Ambient sound</label>
     <button class="menubtn" data-back>BACK</button>
   </div>
 
@@ -265,6 +378,22 @@ body.menu #hud{display:none}
     <button class="menubtn" id="kpClose" style="width:100%;margin-top:10px">CLOSE</button>
   </div>
 </div>
+
+<div id="pauseMenu" hidden>
+  <div class="panel">
+    <div class="eyebrow">PAUSED</div>
+    <h1>PAUSE</h1>
+    <div class="menuBtns">
+      <button class="mainbtn" id="pauseResume">RESUME</button>
+      <button class="menubtn" id="pauseSettings">SETTINGS</button>
+      <button class="menubtn" id="pauseCheckpoint">BACK TO CHECKPOINT</button>
+      <button class="menubtn" id="pauseMainMenu">MAIN MENU (SAVE KEPT)</button>
+    </div>
+    <p class="small">ARROWS or W/S to move &middot; ENTER to choose &middot; ESC or P to resume</p>
+  </div>
+</div>
+
+<div id="mpHud" hidden></div>
 
 <div id="caught" hidden>
   <div class="panel">
@@ -5933,6 +6062,7 @@ async function speakEnding() {
 }
 
 function showVictory() {
+  try { localStorage.setItem('ah_l1_done', '1'); } catch (e) { /* storage blocked */ }
   G.phase = 'victory';
   $('nextBtn').hidden = false;
   $('victory').hidden = false;
@@ -6048,6 +6178,8 @@ canvas.addEventListener('mousedown', () => {
 window.addEventListener('mouseup', () => { G.dragging = false; });
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
+  // leaving the mouse lock during play (Esc in the browser) opens the pause screen
+  if (!locked && canPause()) pauseGame();
 });
 document.addEventListener('mousemove', (e) => {
   if (!(locked || G.dragging || G.freeLook)) return;
@@ -6059,6 +6191,12 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('keydown', (e) => {
   keysDown.add(e.code);
+  if (menuKey(e)) { e.preventDefault(); return; }
+  if (e.code === 'KeyP' && !e.repeat && !['terminal', 'keypad', 'reading'].includes(G.phase)) {
+    if (G.phase === 'pause') resumeGame(); else pauseGame();
+    return;
+  }
+  if (e.code === 'Escape' && !e.repeat && canPause()) { pauseGame(); return; }
   if (G.phase === 'terminal') { if (e.code === 'Escape') closeTerminal(); return; }
   if (G.phase === 'intro') {
     if (['Space', 'Enter', 'KeyE'].includes(e.code) && !e.repeat) onIntroClick();
@@ -6317,6 +6455,7 @@ function updateMotes(t) {
    MAIN LOOP
    ========================================================= */
 function update(dt) {
+  if (G.phase === 'pause') return;     // the game stops while the pause screen is open
   G.time += dt;
 
   // lamps flicker gently, with the odd hard flicker
@@ -6403,6 +6542,8 @@ function update(dt) {
   updateTutorial();
   updateChaseHints();
   updateWaypoint();
+  netTick(dt);
+  for (const f of modHooks) { try { f(dt); } catch (e) { /* a broken mod is ignored */ } }
   updateMotes(G.time);
   if (G.phase === 'white') animateCelestial(dt);
 }
@@ -6447,6 +6588,7 @@ function openJournalIfPlayable() {
    ========================================================= */
 const padPrev = [];
 function padA() {
+  if (activeMenuRoot()) { menuActivate(); return; }
   if (G.phase === 'menu') {
     if (!$('continueBtn').hidden) $('continueBtn').click();
     else $('start').click();
@@ -6485,6 +6627,13 @@ function readGamepad(dt) {
   const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
   G.pad.sprint = btn(5) || btn(7);
   const press = (i) => btn(i) && !padPrev[i];
+  const menuRoot = activeMenuRoot();
+  if (menuRoot) {
+    if (press(12)) moveMenuFocus(menuRoot, -1);
+    if (press(13)) moveMenuFocus(menuRoot, 1);
+    if (press(1)) menuBack(menuRoot);
+  }
+  if (press(9)) { if (G.phase === 'pause') resumeGame(); else pauseGame(); }
   if (press(0)) padA();
   if (press(1)) doCrouch();
   if (press(2)) doSlide();
@@ -7048,7 +7197,7 @@ function startLevel2() {
   requestLock();
   setTimeout(() => {
     // clear level 1 out of the scene (the camera and the hand stay)
-    for (const c of scene.children.slice()) if (c !== camera) scene.remove(c);
+    for (const c of scene.children.slice()) if (c !== camera && !(c.userData && c.userData.net)) scene.remove(c);
     world.clear();
     scene.add(world);
     walls.length = 0;
@@ -7182,6 +7331,387 @@ function updateBody() {
   blobShadow.position.set(bx, 0.012, bz);
   animateLegs();
 }
+
+
+/* =========================================================
+   PAUSE AND MENU NAVIGATION (keyboard and controller)
+   ========================================================= */
+function canPause() {
+  return ['explore', 'generator', 'chase', 'cellar', 'l2', 'hidden'].includes(G.phase);
+}
+function pauseGame() {
+  if (!canPause()) return;
+  G.prePause = G.phase;
+  G.phase = 'pause';
+  $('pauseCheckpoint').hidden = G.level === 2 || !loadSave();
+  $('pauseMenu').hidden = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  focusFirstIn('pauseMenu');
+}
+function resumeGame() {
+  if (G.phase !== 'pause') return;
+  $('pauseMenu').hidden = true;
+  G.phase = G.prePause || 'explore';
+  requestLock();
+}
+function activeMenuRoot() {
+  for (const id of ['pauseMenu', 'overlay', 'caught', 'victory']) {
+    if (!$(id).hidden) return $(id);
+  }
+  return null;
+}
+function menuItems(root) {
+  return [...root.querySelectorAll('button, input')].filter((el) => !el.disabled && el.getClientRects().length > 0);
+}
+function focusFirstIn(id) {
+  const root = $(id);
+  if (!root) return;
+  const items = menuItems(root);
+  if (items.length) items[0].focus();
+}
+function moveMenuFocus(root, dir) {
+  const items = menuItems(root);
+  if (!items.length) return;
+  let i = items.indexOf(document.activeElement);
+  if (i < 0) i = dir > 0 ? -1 : 0;
+  items[(i + dir + items.length) % items.length].focus();
+}
+function menuActivate() {
+  const root = activeMenuRoot();
+  if (!root) return;
+  const el = document.activeElement;
+  if (!el || !root.contains(el)) { focusFirstIn(root.id); return; }
+  el.click();
+}
+function menuBack(root) {
+  if (root.id === 'pauseMenu') { resumeGame(); return; }
+  const back = root.querySelector('[data-back]');
+  if (back && back.getClientRects().length) back.click();
+}
+// returns true when the key was used by a menu
+function menuKey(e) {
+  const root = activeMenuRoot();
+  if (!root) return false;
+  const code = e.code;
+  if (code === 'ArrowDown' || code === 'KeyS') { moveMenuFocus(root, 1); return true; }
+  if (code === 'ArrowUp' || code === 'KeyW') { moveMenuFocus(root, -1); return true; }
+  if (code === 'ArrowLeft' || code === 'ArrowRight') {
+    const el = document.activeElement;
+    if (el && el.type === 'range') {
+      el.value = Number(el.value) + (code === 'ArrowRight' ? 10 : -10);
+      el.dispatchEvent(new Event('input'));
+      return true;
+    }
+    return false;
+  }
+  if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { menuActivate(); return true; }
+  if (code === 'Escape') { menuBack(root); return true; }
+  return false;
+}
+
+$('pauseResume').onclick = () => resumeGame();
+$('pauseSettings').onclick = () => {
+  G.fromPause = true;
+  $('pauseMenu').hidden = true;
+  $('overlay').hidden = false;
+  showPanel('setPanel');
+};
+$('pauseCheckpoint').onclick = () => {
+  try { sessionStorage.setItem('ah_autoresume', '1'); } catch (e) { /* storage blocked */ }
+  location.reload();
+};
+$('pauseMainMenu').onclick = () => location.reload();   // the save stays; the menu offers CONTINUE
+
+
+/* =========================================================
+   MODS AND THE STORE
+   A mod is JavaScript that runs with the `api` object below. Mods are
+   saved in this browser and run every time you play.
+   ========================================================= */
+const modHooks = [];
+const modApi = {
+  THREE,
+  scene,
+  say,
+  time: () => G.time,
+  phase: () => G.phase,
+  level: () => G.level,
+  player: () => ({ x: G.px, z: G.pz, yaw: G.yaw }),
+  threats: () => [monster, stalker, watcher, watcher2].filter(Boolean)
+    .map((o) => (o.mesh ? { x: o.x, z: o.z } : { x: o.position.x, z: o.position.z })),
+  onFrame: (fn) => { modHooks.push(fn); },
+  flashlight: () => flashlight,
+};
+function readMods() {
+  try { return JSON.parse(localStorage.getItem('ah_mods') || '{}'); } catch (e) { return {}; }
+}
+function writeMods(m) {
+  try { localStorage.setItem('ah_mods', JSON.stringify(m)); } catch (e) { /* storage blocked */ }
+}
+const loadedMods = new Set();
+function runMod(id, code) {
+  if (loadedMods.has(id)) return true;
+  try {
+    new Function('api', code)(modApi);
+    loadedMods.add(id);
+    return true;
+  } catch (e) {
+    say('A mod could not run: ' + e.message, 4200);
+    return false;
+  }
+}
+const FRIEND_MOD = String.raw`
+const body = new api.THREE.Mesh(new api.THREE.SphereGeometry(0.09, 12, 10), new api.THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+const glow = new api.THREE.PointLight(0xfff3c4, 0.6, 4, 2);
+const friend = new api.THREE.Group();
+friend.add(body);
+friend.add(glow);
+api.scene.add(friend);
+let fx = 0, fz = 0, warnT = 0, still = 0, lastX = null, lastZ = null, whispered = false;
+api.onFrame(function (dt) {
+  const p = api.player();
+  // float a little behind and to the side of you
+  const tx = p.x + Math.sin(p.yaw) * 1.6 - Math.cos(p.yaw) * 0.9;
+  const tz = p.z + Math.cos(p.yaw) * 1.6 + Math.sin(p.yaw) * 0.9;
+  fx += (tx - fx) * Math.min(1, dt * 3);
+  fz += (tz - fz) * Math.min(1, dt * 3);
+  friend.position.set(fx, 1.1 + Math.sin(api.time() * 2) * 0.05, fz);
+  // warn when something is close
+  let near = 99;
+  for (const t of api.threats()) near = Math.min(near, Math.hypot(t.x - p.x, t.z - p.z));
+  glow.color.set(near < 6 ? 0xff5a4a : 0xfff3c4);
+  warnT -= dt;
+  if (near < 6 && warnT <= 0) { api.say('Careful. Something is close.'); warnT = 6; }
+  // stay still in the dark for a while and it whispers a secret
+  if (lastX !== null && Math.hypot(p.x - lastX, p.z - lastZ) < 0.05) still += dt; else still = 0;
+  lastX = p.x; lastZ = p.z;
+  if (still > 90 && !whispered) {
+    whispered = true;
+    api.say('Psst. Ilse kept a spare key in the potting shed, under the bench.');
+  }
+});
+`;
+const TORCH_MOD = String.raw`
+const f = api.flashlight();
+f.intensity = 4.5;
+f.distance = 26;
+api.say('BRIGHT TORCH: your flashlight reaches further now.');
+`;
+const MOD_CATALOG = [
+  { id: 'friend', name: 'FRIENDLY FRIEND', desc: 'A small light follows you. It warns you when something is close, and if you stay still for a long time it whispers a secret most people never find.', code: FRIEND_MOD },
+  { id: 'torch', name: 'BRIGHT TORCH', desc: 'Your flashlight reaches further and shines brighter.', code: TORCH_MOD },
+];
+function loadInstalledMods() {
+  const inst = readMods();
+  for (const id of Object.keys(inst)) runMod(id, inst[id]);
+}
+function renderStore() {
+  const inst = readMods();
+  $('storeList').innerHTML = '';
+  for (const item of MOD_CATALOG) {
+    const card = document.createElement('div');
+    card.className = 'modCard';
+    card.innerHTML = `<b>${item.name}</b><p>${item.desc}</p>`;
+    const btn = document.createElement('button');
+    btn.className = 'menubtn';
+    btn.textContent = inst[item.id] ? 'INSTALLED' : 'INSTALL';
+    btn.disabled = !!inst[item.id];
+    btn.onclick = () => {
+      const m = readMods();
+      m[item.id] = item.code;
+      writeMods(m);
+      runMod(item.id, item.code);
+      renderStore();
+      say(`${item.name} installed.`, 2600);
+    };
+    card.appendChild(btn);
+    $('storeList').appendChild(card);
+  }
+}
+function renderModsList() {
+  const inst = readMods();
+  $('modsList').innerHTML = '';
+  const ids = Object.keys(inst);
+  if (!ids.length) { $('modsList').innerHTML = '<p class="small">No mods installed yet.</p>'; return; }
+  for (const id of ids) {
+    const card = document.createElement('div');
+    card.className = 'modCard';
+    const name = (MOD_CATALOG.find((m) => m.id === id) || { name: 'YOUR MOD (' + id + ')' }).name;
+    card.innerHTML = `<b>${name}</b>`;
+    const rm = document.createElement('button');
+    rm.className = 'menubtn';
+    rm.textContent = 'REMOVE';
+    rm.onclick = () => {
+      const m = readMods();
+      delete m[id];
+      writeMods(m);
+      renderModsList();
+      renderStore();
+      $('modsMsg').textContent = 'Removed. It stops running the next time you play.';
+    };
+    card.appendChild(rm);
+    $('modsList').appendChild(card);
+  }
+}
+$('moreBtn').onclick = () => showPanel('morePanel');
+$('storeBtn').onclick = () => { renderStore(); showPanel('storePanel'); };
+$('modsBtn').onclick = () => { renderModsList(); $('modsMsg').textContent = ''; showPanel('modsPanel'); };
+$('modsTry').onclick = () => {
+  const code = $('modsText').value;
+  const ok = runMod('try-' + Date.now(), code);
+  $('modsMsg').textContent = ok ? 'The mod is running. It is not saved yet.' : 'The mod has an error (see the message in the game).';
+};
+$('modsInstall').onclick = () => {
+  const code = $('modsText').value.trim();
+  if (!code) { $('modsMsg').textContent = 'Write or paste a mod first.'; return; }
+  const id = 'user-' + Date.now();
+  const m = readMods();
+  m[id] = code;
+  writeMods(m);
+  const ok = runMod(id, code);
+  $('modsMsg').textContent = ok ? 'Installed. It will run every time you play.' : 'Saved, but it has an error. Fix it and install again.';
+  renderModsList();
+};
+loadInstalledMods();
+
+
+/* =========================================================
+   MULTIPLAYER CLIENT
+   The server relays messages. Each player's game is still its own copy of
+   the level; you see the other players' bodies, and the host's monsters.
+   ========================================================= */
+const net = { ws: null, id: null, code: null, host: false, peers: new Map(), sendT: 0, monT: 0 };
+const monGhosts = [];
+function netSetStatus(text) { $('mpStatus').textContent = text; }
+function netRefreshHud() {
+  const el = $('mpHud');
+  if (!net.code) { el.hidden = true; return; }
+  el.hidden = false;
+  const n = net.peers.size + 1;
+  el.textContent = `ROOM ${net.code} · ${n} PLAYER${n === 1 ? '' : 'S'}${net.host ? ' · HOST' : ''}`;
+}
+function netSend(obj) {
+  if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(obj));
+}
+function netConnect(then) {
+  if (net.ws && net.ws.readyState === 1) { then(); return; }
+  let ws;
+  try { ws = new WebSocket($('mpServer').value.trim() || 'ws://localhost:8080'); }
+  catch (e) { netSetStatus('That server address is not valid.'); return; }
+  net.ws = ws;
+  ws.onopen = () => then();
+  ws.onerror = () => netSetStatus('Could not reach the server. Is it running?');
+  ws.onclose = () => {
+    net.ws = null;
+    if (net.code) netSetStatus('Disconnected from the room.');
+    netReset();
+  };
+  ws.onmessage = (ev) => { try { netMessage(JSON.parse(ev.data)); } catch (e) { /* ignore a bad message */ } };
+}
+function netReset() {
+  for (const p of net.peers.values()) scene.remove(p.mesh);
+  net.peers.clear();
+  for (const g of monGhosts) scene.remove(g);
+  monGhosts.length = 0;
+  net.code = null;
+  net.host = false;
+  $('mpStart').hidden = true;
+  $('mpLeave').hidden = true;
+  netRefreshHud();
+}
+function addPeer(id, name) {
+  if (net.peers.has(id)) return;
+  const mesh = playerModel.clone();
+  mesh.visible = false;
+  mesh.userData.net = true;      // other players survive a level change
+  scene.add(mesh);
+  net.peers.set(id, { name, mesh, x: 0, z: 0, yaw: 0, target: { x: 0, z: 0, yaw: 0, crouch: false, level: 1, phase: '' } });
+}
+function removePeer(id) {
+  const p = net.peers.get(id);
+  if (p) { scene.remove(p.mesh); net.peers.delete(id); }
+}
+function netMonsters(list) {
+  if (net.host) return;
+  while (monGhosts.length < list.length) {
+    const g = makeMonster();
+    g.userData.net = true;
+    scene.add(g);
+    monGhosts.push(g);
+  }
+  monGhosts.forEach((g, i) => {
+    const it = list[i];
+    g.visible = !!it;
+    if (it) g.position.set(it.x, 0, it.z);
+  });
+}
+function netMessage(m) {
+  if (m.t === 'joined') {
+    net.id = m.id; net.code = m.code; net.host = m.host;
+    net.peers.clear();
+    for (const p of m.players) if (p.id !== m.id) addPeer(p.id, p.name);
+    netSetStatus(`Room ${m.code} is ready. Tell your friends the code.`);
+    $('mpStart').hidden = false;
+    $('mpLeave').hidden = false;
+    netRefreshHud();
+  } else if (m.t === 'peer') { addPeer(m.id, m.name); netRefreshHud(); }
+  else if (m.t === 'left') { removePeer(m.id); netRefreshHud(); }
+  else if (m.t === 'host') { net.host = m.id === net.id; netRefreshHud(); }
+  else if (m.t === 'state') {
+    const p = net.peers.get(m.id);
+    if (p) Object.assign(p.target, { x: m.x, z: m.z, yaw: m.yaw, crouch: m.crouch, level: m.level, phase: m.phase });
+  } else if (m.t === 'mon') netMonsters(m.list);
+  else if (m.t === 'error') netSetStatus(m.msg);
+}
+function netTick(dt) {
+  if (!net.code || !net.ws) return;
+  net.sendT -= dt;
+  if (net.sendT <= 0) {
+    net.sendT = 0.1;
+    netSend({ t: 'state', x: G.px, z: G.pz, yaw: G.yaw, crouch: G.crouch, level: G.level, phase: G.phase });
+  }
+  if (net.host) {
+    net.monT -= dt;
+    if (net.monT <= 0) {
+      net.monT = 0.1;
+      const list = [];
+      if (monster) list.push({ x: monster.position.x, z: monster.position.z });
+      if (stalker) list.push({ x: stalker.x, z: stalker.z });
+      if (watcher) list.push({ x: watcher.x, z: watcher.z });
+      if (watcher2) list.push({ x: watcher2.x, z: watcher2.z });
+      netSend({ t: 'mon', list });
+    }
+  }
+  for (const p of net.peers.values()) {
+    const k = Math.min(1, dt * 10);
+    p.x += (p.target.x - p.x) * k;
+    p.z += (p.target.z - p.z) * k;
+    p.yaw = angleLerp(p.yaw, p.target.yaw, k);
+    p.mesh.visible = p.target.level === G.level && !['menu', 'intro', 'white', 'victory'].includes(G.phase);
+    p.mesh.position.set(p.x, 0, p.z);
+    p.mesh.rotation.y = p.yaw;
+    p.mesh.scale.y = p.target.crouch ? 0.6 : 1;
+  }
+}
+$('mpBtn').onclick = () => showPanel('mpPanel');
+$('mpCreate').onclick = () => {
+  const name = $('mpName').value.trim() || 'player';
+  netSetStatus('Creating a room...');
+  netConnect(() => netSend({ t: 'create', name }));
+};
+$('mpJoin').onclick = () => {
+  const code = $('mpCode').value.trim().toUpperCase();
+  const name = $('mpName').value.trim() || 'player';
+  if (!code) { netSetStatus('Type the room code first.'); return; }
+  netSetStatus('Joining...');
+  netConnect(() => netSend({ t: 'join', code, name }));
+};
+$('mpStart').onclick = () => { startDrone(); startGame(false); };
+$('mpLeave').onclick = () => {
+  if (net.ws) net.ws.close();
+  netReset();
+  netSetStatus('You left the room.');
+};
 
 /* =========================================================
    INTRO, TUTORIAL, OBJECTIVE CHECKLIST, WAYPOINT
@@ -7377,17 +7907,86 @@ function startGame(resume) {
   renderChecklist();
   updateChapterLabel();
 }
-$('start').onclick = () => startGame(false);
-$('continueBtn').onclick = () => startGame(true);
+// ambient sound: a low drone made in the browser (no audio file needed)
+let audioCtx = null, droneGain = null;
+function startDrone() {
+  if (!G.audioOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!droneGain) {
+      droneGain = audioCtx.createGain();
+      droneGain.gain.value = 0.05;
+      droneGain.connect(audioCtx.destination);
+      [55, 55.6, 82.4].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        o.type = i ? 'sine' : 'triangle';
+        o.frequency.value = f;
+        o.connect(droneGain);
+        o.start();
+      });
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.07;
+      const lg = audioCtx.createGain();
+      lg.gain.value = 0.02;
+      lfo.connect(lg);
+      lg.connect(droneGain.gain);
+      lfo.start();
+    }
+    droneGain.gain.value = 0.05;
+  } catch (e) { /* audio blocked by the browser */ }
+}
+function stopDrone() {
+  if (droneGain) droneGain.gain.value = 0;
+}
+G.audioOn = true;
+$('ambient').onchange = (e) => { G.audioOn = e.target.checked; if (G.audioOn) startDrone(); else stopDrone(); };
+
+$('start').onclick = () => { startDrone(); startGame(false); };
+$('continueBtn').onclick = () => { startDrone(); startGame(true); };
+// level select
+$('levelBtn').onclick = () => {
+  let done = false;
+  try { done = localStorage.getItem('ah_l1_done') === '1'; } catch (e) { /* storage blocked */ }
+  $('lvl2Btn').disabled = !done;
+  $('lvlNote').textContent = done ? '' : 'Finish level 001 to unlock level 002.';
+  showPanel('levelPanel');
+};
+$('lvl1Btn').onclick = () => { startDrone(); startGame(false); };
+$('lvl2Btn').onclick = () => {
+  if ($('lvl2Btn').disabled) return;
+  startDrone();
+  scene.remove(menuMonster);
+  scene.remove(dust);
+  scene.remove(menuLight);
+  scene.fog.density = 0.03;
+  flashlight.visible = true;
+  motes.visible = true;
+  document.body.classList.remove('menu');
+  $('overlay').hidden = true;
+  startLevel2();
+};
 if (loadSave()) $('continueBtn').hidden = false;
 
 function showPanel(id) {
-  for (const p of ['mainMenu', 'howPanel', 'setPanel', 'credPanel']) $(p).hidden = p !== id;
+  for (const p of ['mainMenu', 'levelPanel', 'morePanel', 'storePanel', 'modsPanel', 'mpPanel', 'howPanel', 'setPanel', 'credPanel']) $(p).hidden = p !== id;
+  focusFirstIn(id);
 }
 $('howBtn').onclick = () => showPanel('howPanel');
 $('setBtn').onclick = () => showPanel('setPanel');
 $('credBtn').onclick = () => showPanel('credPanel');
-document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => showPanel('mainMenu'); });
+document.querySelectorAll('[data-back]').forEach((b) => {
+  b.onclick = () => {
+    if (G.fromPause) {          // settings opened from the pause screen goes back to it
+      G.fromPause = false;
+      $('overlay').hidden = true;
+      $('pauseMenu').hidden = false;
+      focusFirstIn('pauseMenu');
+      return;
+    }
+    showPanel(b.dataset.to || 'mainMenu');
+  };
+});
 $('sens').oninput = (e) => {
   G.sens = e.target.value / 100;
   $('sensVal').textContent = e.target.value + '%';
@@ -7407,6 +8006,7 @@ if (resumeAfterReload && loadSave()) {
   G.resumeOnClick = true;
 }
 
+setTimeout(() => focusFirstIn('mainMenu'), 50);
 updateHud();
 requestAnimationFrame(frame);
 })();
